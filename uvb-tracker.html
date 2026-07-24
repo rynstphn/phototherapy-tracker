@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UVB Phototherapy Tracker</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --card-2:#fbfbfe; --border:#e4e7ee; --border-2:#eef0f5;
+  --text:#111827; --muted:#6b7280; --faint:#9ca3af;
+  --accent:#6d28d9; --accent-2:#8b5cf6; --accent-fg:#ffffff; --accent-soft:#f1ecfe;
+  --ok:#047857; --ok-soft:#e7f6f0;
+  --warn:#b45309; --warn-soft:#fdf3e3;
+  --danger:#b91c1c; --danger-soft:#fdeced;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b0d13; --card:#141822; --card-2:#191e2a; --border:#252b3a; --border-2:#1e2431;
+    --text:#e8eaf0; --muted:#98a1b3; --faint:#6b7486;
+    --accent:#8b5cf6; --accent-2:#a78bfa; --accent-fg:#0b0d13; --accent-soft:#221a3d;
+    --ok:#34d399; --ok-soft:#10261f;
+    --warn:#fbbf24; --warn-soft:#2a2110;
+    --danger:#f87171; --danger-soft:#2c1416;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; padding:0 0 64px;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.015em}
+h1{font-size:20px}
+h2{font-size:15px}
+h3{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+p{margin:0}
+a{color:var(--accent)}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:1px solid var(--border); background:var(--card);
+  position:sticky; top:0; z-index:20;
+}
+.hd{display:flex;align-items:center;gap:12px;padding:14px 0}
+.logo{
+  width:34px;height:34px;border-radius:10px;flex:none;
+  background:linear-gradient(140deg,var(--accent-2),var(--accent));
+  display:grid;place-items:center;color:#fff;font-size:17px;
+}
+.hd .sub{font-size:12.5px;color:var(--muted)}
+.hd .spacer{flex:1}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media (max-width:880px){ .grid{grid-template-columns:minmax(0,1fr)} }
+.card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:16px;min-width:0;
+}
+.card + .card{margin-top:16px}
+.card-hd{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-hd .spacer{flex:1}
+
+/* ---------- notices ---------- */
+.notice{
+  display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.45;
+  border:1px solid var(--border);background:var(--card-2);color:var(--muted);
+  border-radius:12px;padding:10px 12px;margin-top:16px;
+}
+.notice b{color:var(--text);font-weight:600}
+.notice.err{border-color:var(--danger);background:var(--danger-soft);color:var(--danger)}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.stat{background:var(--card-2);border:1px solid var(--border-2);border-radius:11px;padding:10px 12px}
+.stat .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.stat .v{font-size:19px;font-weight:650;margin-top:3px;letter-spacing:-.02em}
+.stat .v small{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:0}
+
+/* ---------- next-session card ---------- */
+.next{border-left:3px solid var(--accent)}
+.next.hold{border-left-color:var(--warn)}
+.next.down{border-left-color:var(--warn)}
+.next.stop{border-left-color:var(--danger)}
+.next-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-bottom:12px}
+@media (max-width:520px){ .next-row{grid-template-columns:1fr;text-align:left} .arrow{display:none} }
+.slot{background:var(--card-2);border:1px solid var(--border-2);border-radius:11px;padding:11px 13px}
+.slot.hi{background:var(--accent-soft);border-color:transparent}
+.slot .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.slot .big{font-size:22px;font-weight:660;letter-spacing:-.03em;margin-top:4px}
+.slot .big small{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0}
+.slot .meta{font-size:12px;color:var(--muted);margin-top:3px}
+.arrow{color:var(--faint);font-size:20px;text-align:center}
+.reason{
+  font-size:12.5px;padding:9px 11px;border-radius:10px;line-height:1.45;
+  background:var(--ok-soft);color:var(--ok);
+}
+.reason.hold,.reason.down{background:var(--warn-soft);color:var(--warn)}
+.reason.stop{background:var(--danger-soft);color:var(--danger)}
+.reason.none{background:var(--card-2);color:var(--muted)}
+
+/* ---------- forms ---------- */
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{
+  width:100%;background:var(--card-2);border:1px solid var(--border);border-radius:10px;
+  padding:8px 10px;outline:none;transition:border-color .12s,box-shadow .12s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-soft)}
+input[readonly]{color:var(--muted);cursor:default;background:transparent}
+textarea{resize:vertical;min-height:62px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:520px){ .fields{grid-template-columns:minmax(0,1fr)} }
+.f-full{grid-column:1/-1}
+.split{display:flex;gap:8px}
+.split input{flex:1;min-width:0}
+.split select{width:auto;flex:none}
+.hint{font-size:11.5px;color:var(--faint);margin-top:5px;line-height:1.4}
+.check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:500;margin-top:6px;cursor:pointer}
+.check input{width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
+
+/* ---------- chips ---------- */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  border:1px solid var(--border);background:var(--card-2);color:var(--muted);
+  border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:550;cursor:pointer;
+  transition:all .12s;user-select:none;
+}
+.chip:hover{border-color:var(--accent-2);color:var(--text)}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip .x{margin-left:6px;opacity:.55;font-weight:400}
+.chip .x:hover{opacity:1}
+
+/* ---------- buttons ---------- */
+button{cursor:pointer;border-radius:10px;border:1px solid var(--border);background:var(--card-2);
+  padding:8px 13px;font-size:13.5px;font-weight:600;transition:all .12s}
+button:hover{border-color:var(--accent-2)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+button.ghost{background:transparent}
+button.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+button.danger{color:var(--danger)}
+button.danger:hover{border-color:var(--danger);background:var(--danger-soft)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;background:var(--card-2)}
+.seg button{border:none;border-radius:0;background:transparent;padding:5px 11px;font-size:12px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
+
+/* ---------- chart ---------- */
+.chart-box{width:100%;overflow-x:auto}
+svg.chart{width:100%;height:auto;display:block;min-width:420px}
+.gridline{stroke:var(--border);stroke-width:1}
+.axis-t{fill:var(--faint);font-size:11px}
+.line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.area{fill:var(--accent);opacity:.08}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:10px}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+/* ---------- table ---------- */
+.tbl-box{overflow-x:auto;margin:0 -16px;padding:0 16px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:660px}
+th{
+  text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+  font-weight:600;padding:0 10px 8px;border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:10px;border-bottom:1px solid var(--border-2);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tr.editing td{background:var(--accent-soft)}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+td .zones{color:var(--muted);font-size:12px}
+td .note{color:var(--muted);font-size:12px;max-width:230px}
+td.act{text-align:right;white-space:nowrap}
+.pill{
+  display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+.e0{background:var(--ok-soft);color:var(--ok)}
+.e1{background:var(--ok-soft);color:var(--ok)}
+.e2{background:var(--warn-soft);color:var(--warn)}
+.e3{background:var(--warn-soft);color:var(--warn)}
+.e4{background:var(--danger-soft);color:var(--danger)}
+.empty{text-align:center;color:var(--faint);padding:34px 12px;font-size:13.5px}
+
+/* ---------- modal ---------- */
+.overlay{
+  position:fixed;inset:0;background:rgba(8,10,16,.55);z-index:50;
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.overlay.on{display:flex}
+.modal{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;max-width:460px;width:100%;box-shadow:0 12px 40px rgba(8,10,16,.28);
+}
+.modal h2{margin-bottom:8px}
+.modal p{font-size:13px;color:var(--muted);line-height:1.5}
+.modal .actions{margin-top:18px;justify-content:flex-end}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="logo" aria-hidden="true">☀</div>
+    <div>
+      <h1>UVB Phototherapy Tracker</h1>
+      <div class="sub">Local-only treatment log · nothing leaves this browser</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="sm ghost" id="btnSettings">Settings</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="notice">
+    <span aria-hidden="true">⚠</span>
+    <div><b>This is a personal log, not medical guidance.</b> Suggested increments are arithmetic based on what you
+    entered. Your prescriber's protocol always overrides anything shown here. Stop treatment and contact your
+    clinician for blistering, painful burns, or any unexpected skin reaction.</div>
+  </div>
+
+  <div id="storageWarn" class="notice err" style="display:none">
+    <span aria-hidden="true">✕</span>
+    <div><b>Saving to this browser failed.</b> <span id="storageWarnMsg"></span> Export your data now to avoid losing it.</div>
+  </div>
+
+  <!-- stats -->
+  <div class="card" style="margin-top:16px">
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <!-- next session -->
+      <div class="card next" id="nextCard">
+        <div class="card-hd"><h2>Next session</h2><div class="spacer"></div>
+          <button class="sm" id="btnUseSuggestion">Load into form</button>
+        </div>
+        <div class="next-row">
+          <div class="slot">
+            <div class="k">Last session</div>
+            <div class="big" id="lastVal">—</div>
+            <div class="meta" id="lastMeta">No sessions logged yet</div>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="slot hi">
+            <div class="k">Suggested</div>
+            <div class="big" id="nextVal">—</div>
+            <div class="meta" id="nextMeta">Start with your prescribed dose</div>
+          </div>
+        </div>
+        <div class="reason none" id="reason">Log a session to get a suggestion.</div>
+      </div>
+
+      <!-- entry form -->
+      <div class="card">
+        <div class="card-hd"><h2 id="formTitle">Log a session</h2><div class="spacer"></div>
+          <span id="editBadge" class="hint" style="display:none"></span>
+        </div>
+        <form id="form" autocomplete="off">
+          <div class="fields">
+            <div class="f-full">
+              <label for="f-dt">Date &amp; time</label>
+              <input type="datetime-local" id="f-dt" required>
+            </div>
+
+            <div>
+              <label for="f-time">Exposure</label>
+              <div class="split">
+                <input type="number" id="f-time" min="0" step="any" required placeholder="0">
+                <select id="f-unit" aria-label="Exposure unit">
+                  <option value="s">seconds</option>
+                  <option value="m">minutes</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="f-irr">Lamp irradiance <small style="font-weight:500;text-transform:none">(mW/cm²)</small></label>
+              <input type="number" id="f-irr" min="0" step="any" required>
+              <div class="hint">Defaults from Settings. Lower it as bulbs age — past sessions keep their own value.</div>
+            </div>
+
+            <div>
+              <label for="f-dose">Dose (mJ/cm²)</label>
+              <input type="number" id="f-dose" min="0" step="any" readonly>
+              <label class="check"><input type="checkbox" id="f-override"> Enter dose manually</label>
+            </div>
+
+            <div>
+              <label for="f-ery">Skin response (erythema)</label>
+              <select id="f-ery">
+                <option value="0">0 · None</option>
+                <option value="1">1 · Faint pink, fades &lt;24h</option>
+                <option value="2">2 · Defined erythema, no symptoms</option>
+                <option value="3">3 · Erythema + tenderness / burning</option>
+                <option value="4">4 · Blistering / pain</option>
+              </select>
+              <div class="hint" id="eryHint"></div>
+            </div>
+
+            <div class="f-full">
+              <label>Body areas treated</label>
+              <div class="chips" id="zoneChips"></div>
+            </div>
+
+            <div class="f-full">
+              <label for="f-notes">Notes</label>
+              <textarea id="f-notes" placeholder="Skin response detail, itching, medications, missed spots…"></textarea>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="submit" class="primary" id="btnSave">Save session</button>
+            <button type="button" class="ghost" id="btnCancel" style="display:none">Cancel edit</button>
+            <button type="button" class="ghost" id="btnNow">Set to now</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div>
+      <!-- chart -->
+      <div class="card">
+        <div class="card-hd">
+          <h2>Progress</h2><div class="spacer"></div>
+          <div class="seg" id="segMetric" role="group" aria-label="Chart metric">
+            <button type="button" data-metric="dose" aria-pressed="true">Dose</button>
+            <button type="button" data-metric="time" aria-pressed="false">Exposure</button>
+          </div>
+          <div class="seg" id="segRange" role="group" aria-label="Chart range">
+            <button type="button" data-range="30" aria-pressed="false">30d</button>
+            <button type="button" data-range="90" aria-pressed="true">90d</button>
+            <button type="button" data-range="0" aria-pressed="false">All</button>
+          </div>
+        </div>
+        <div class="chart-box" id="chartBox"></div>
+        <div class="legend">
+          <span><i style="background:var(--ok)"></i>Grade 0–1</span>
+          <span><i style="background:var(--warn)"></i>Grade 2–3</span>
+          <span><i style="background:var(--danger)"></i>Grade 4</span>
+          <span style="color:var(--faint)">Hover a point for detail</span>
+        </div>
+      </div>
+
+      <!-- data -->
+      <div class="card">
+        <div class="card-hd"><h2>Backup</h2></div>
+        <div class="actions" style="margin-top:0">
+          <button type="button" id="btnExportJson">Export JSON</button>
+          <button type="button" id="btnExportCsv">Export CSV</button>
+          <button type="button" id="btnImport">Import JSON</button>
+          <input type="file" id="fileInput" accept="application/json,.json" class="sr">
+        </div>
+        <div class="hint" style="margin-top:10px">JSON round-trips everything including settings. CSV is a flat,
+          spreadsheet-friendly snapshot and cannot be imported back.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- history -->
+  <div class="card" style="margin-top:16px">
+    <div class="card-hd"><h2>History</h2><div class="spacer"></div>
+      <span class="hint" id="histCount"></span>
+    </div>
+    <div class="tbl-box">
+      <table>
+        <thead><tr>
+          <th>Date &amp; time</th><th>Exposure</th><th>Dose</th><th>Irradiance</th>
+          <th>Areas</th><th>Erythema</th><th>Notes</th><th></th>
+        </tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- settings modal -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <div class="fields" style="margin-top:14px">
+      <div>
+        <label for="s-irr">Default irradiance (mW/cm²)</label>
+        <input type="number" id="s-irr" min="0" step="any">
+      </div>
+      <div>
+        <label for="s-step">Increment step (%)</label>
+        <input type="number" id="s-step" min="0" max="100" step="any">
+      </div>
+      <div class="f-full">
+        <label>Body areas</label>
+        <div class="chips" id="setZones"></div>
+        <div class="split" style="margin-top:9px">
+          <input type="text" id="s-newzone" placeholder="Add an area…" maxlength="40">
+          <button type="button" id="btnAddZone">Add</button>
+        </div>
+        <div class="hint">Removing an area here does not change sessions already logged.</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger ghost" id="btnWipe">Erase all data</button>
+      <div style="flex:1"></div>
+      <button type="button" class="primary" id="btnCloseSettings">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- import modal -->
+<div class="overlay" id="importOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+    <h2 id="impTitle">Import backup</h2>
+    <p id="impSummary"></p>
+    <div class="actions">
+      <button type="button" class="ghost" id="btnImpCancel">Cancel</button>
+      <div style="flex:1"></div>
+      <button type="button" id="btnImpMerge">Merge</button>
+      <button type="button" class="primary" id="btnImpReplace">Replace all</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================ constants ============================ */
+
+const KEY = "uvbTracker.v1";
+const DAY = 86400000;
+
+const DEFAULT_ZONES = ["Scalp","Face","Neck","Chest","Back","Abdomen","Arms","Hands","Legs","Feet","Full body"];
+
+// Erythema grading and the increment rule each grade triggers.
+const ERY = [
+  { label:"None",                              action:"up",   cls:"e0" },
+  { label:"Faint pink, fades <24h",            action:"up",   cls:"e1" },
+  { label:"Defined erythema, no symptoms",     action:"hold", cls:"e2" },
+  { label:"Erythema + tenderness / burning",   action:"down",  cls:"e3" },
+  { label:"Blistering / pain",                 action:"stop", cls:"e4" }
+];
+const STEP_DOWN = 0.25; // grade 3 → reduce dose by 25%
+
+/* ============================ state ============================ */
+
+const blank = () => ({
+  schema: 1,
+  settings: { irradiance: 8, stepPercent: 15, zones: DEFAULT_ZONES.slice() },
+  sessions: []
+});
+
+let state = blank();
+const ui = { metric:"dose", range:90, editingId:null, draftZones:[], pendingImport:null };
+
+function load(){
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch(e){ warnStorage(e); return; }
+  if(!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    const clean = sanitize(parsed);
+    if(clean) state = clean;
+  } catch(e){
+    warnStorage(new Error("Stored data could not be read and was left untouched."));
+  }
+}
+
+function save(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    document.getElementById("storageWarn").style.display = "none";
+  } catch(e){ warnStorage(e); }
+}
+
+function warnStorage(e){
+  document.getElementById("storageWarn").style.display = "flex";
+  document.getElementById("storageWarnMsg").textContent =
+    (e && e.message) ? e.message : "Storage is unavailable (private browsing?).";
+}
+
+/* ============================ validation ============================ */
+
+const num = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? n : fb; };
+
+function sanitize(raw){
+  if(!raw || typeof raw !== "object") return null;
+  if(!Array.isArray(raw.sessions)) return null;
+
+  const s = raw.settings && typeof raw.settings === "object" ? raw.settings : {};
+  const zones = Array.isArray(s.zones) && s.zones.length
+    ? s.zones.filter(z => typeof z === "string" && z.trim()).map(z => z.trim())
+    : DEFAULT_ZONES.slice();
+
+  const out = {
+    schema: 1,
+    settings: {
+      irradiance: Math.max(0, num(s.irradiance, 8)),
+      stepPercent: Math.min(100, Math.max(0, num(s.stepPercent, 15))),
+      zones: zones.length ? zones : DEFAULT_ZONES.slice()
+    },
+    sessions: []
+  };
+
+  const seen = new Set();
+  for(const r of raw.sessions){
+    const rec = normalize(r);
+    if(!rec) continue;
+    while(seen.has(rec.id)) rec.id = newId();
+    seen.add(rec.id);
+    out.sessions.push(rec);
+  }
+  return out;
+}
+
+// Returns a valid session record, or null if the row is unusable.
+function normalize(r){
+  if(!r || typeof r !== "object") return null;
+  const dt = typeof r.datetime === "string" ? r.datetime : "";
+  if(!dt || !Number.isFinite(Date.parse(dt))) return null;
+
+  const seconds = Math.max(0, num(r.seconds, NaN));
+  if(!Number.isFinite(seconds)) return null;
+
+  const irr = Math.max(0, num(r.irradianceUsed, 0));
+  const overridden = r.doseOverridden === true;
+  let dose = num(r.doseMjcm2, NaN);
+  if(!Number.isFinite(dose) || dose < 0) dose = irr * seconds;
+
+  let ery = Math.round(num(r.erythema, 0));
+  if(!(ery >= 0 && ery <= 4)) ery = 0;
+
+  return {
+    id: typeof r.id === "string" && r.id ? r.id : newId(),
+    datetime: dt,
+    seconds,
+    inputUnit: r.inputUnit === "m" ? "m" : "s",
+    irradianceUsed: irr,
+    doseMjcm2: overridden ? dose : irr * seconds,
+    doseOverridden: overridden,
+    zones: Array.isArray(r.zones) ? r.zones.filter(z => typeof z === "string" && z.trim()).map(z => z.trim()) : [],
+    erythema: ery,
+    notes: typeof r.notes === "string" ? r.notes : ""
+  };
+}
+
+function newId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "s-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10);
+}
+
+/* ============================ helpers ============================ */
+
+const ts = r => Date.parse(r.datetime);
+const byNewest = (a,b) => ts(b) - ts(a);
+const sorted = () => state.sessions.slice().sort(byNewest);
+
+function fmtDur(sec){
+  sec = Math.round(sec);
+  if(sec < 60) return sec + "s";
+  const m = Math.floor(sec/60), s = sec % 60;
+  return s ? m + "m " + s + "s" : m + "m";
+}
+
+function fmtNum(n, dp){
+  if(!Number.isFinite(n)) return "—";
+  const d = dp === undefined ? (n >= 100 ? 0 : n >= 10 ? 1 : 2) : dp;
+  let s = n.toFixed(d);
+  // trim trailing zeros only past a decimal point — never off an integer
+  if(s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+  return s;
+}
+
+function fmtDose(mj){
+  if(!Number.isFinite(mj)) return "—";
+  if(mj >= 10000) return fmtNum(mj/1000, 2) + " J/cm²";
+  return fmtNum(mj, 0) + " mJ/cm²";
+}
+
+function fmtDate(iso){
+  const d = new Date(iso);
+  if(isNaN(d)) return iso;
+  return d.toLocaleString(undefined,{ year:"numeric", month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+}
+
+function fmtDay(t){
+  return new Date(t).toLocaleDateString(undefined,{ month:"short", day:"numeric" });
+}
+
+// datetime-local wants a local-time string, not a UTC ISO string.
+function toLocalInput(d){
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());
+}
+
+const $ = id => document.getElementById(id);
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ============================ suggestion engine ============================ */
+
+function suggest(){
+  const last = sorted()[0];
+  if(!last){
+    return { kind:"none", reason:"Log your first session to start tracking. Use the starting dose your prescriber gave you." };
+  }
+
+  const rule = ERY[last.erythema];
+  const step = state.settings.stepPercent;
+  const irr = state.settings.irradiance;
+  let dose, reason, kind = rule.action;
+
+  if(rule.action === "up"){
+    dose = last.doseMjcm2 * (1 + step/100);
+    reason = "Grade " + last.erythema + " (" + rule.label.toLowerCase() + ") last session → step up " + fmtNum(step) + "%.";
+  } else if(rule.action === "hold"){
+    dose = last.doseMjcm2;
+    reason = "Grade 2 last session → holding at the same dose until the erythema settles.";
+  } else if(rule.action === "down"){
+    dose = last.doseMjcm2 * (1 - STEP_DOWN);
+    reason = "Grade 3 last session → reducing " + (STEP_DOWN*100) + "%. Wait until the burn has fully resolved.";
+  } else {
+    dose = null;
+    reason = "Grade 4 last session. Suspend treatment and contact your clinician before dosing again.";
+  }
+
+  const seconds = (dose !== null && irr > 0) ? dose / irr : null;
+  if(dose !== null && irr <= 0){
+    reason += " Set an irradiance in Settings to convert this into an exposure time.";
+  }
+  return { kind, last, dose, seconds, reason, irr };
+}
+
+/* ============================ render ============================ */
+
+function render(){
+  renderStats();
+  renderNext();
+  renderZoneChips();
+  renderChart();
+  renderHistory();
+  $("eryHint").textContent = eryHintFor(+$("f-ery").value);
+}
+
+function renderStats(){
+  const all = sorted();
+  const total = all.reduce((a,r) => a + r.doseMjcm2, 0);
+  const last = all[0];
+  const recent = all.slice(0,5);
+  const avg = recent.length ? recent.reduce((a,r)=>a+r.doseMjcm2,0) / recent.length : NaN;
+  const gap = last ? Math.floor((Date.now() - ts(last)) / DAY) : null;
+
+  const tiles = [
+    ["Sessions", String(all.length), ""],
+    ["Cumulative dose", fmtDose(total).split(" ")[0], fmtDose(total).split(" ")[1] || ""],
+    ["Avg last 5", all.length ? fmtDose(avg).split(" ")[0] : "—", all.length ? (fmtDose(avg).split(" ")[1]||"") : ""],
+    ["Last session", last ? (gap === 0 ? "Today" : gap === 1 ? "Yesterday" : gap + "d") : "—",
+      last ? (gap > 1 ? "ago" : "") : ""]
+  ];
+
+  $("stats").innerHTML = tiles.map(([k,v,u]) =>
+    '<div class="stat"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+
+    (u ? ' <small>'+esc(u)+'</small>' : '')+'</div></div>'
+  ).join("");
+}
+
+function renderNext(){
+  const s = suggest();
+  const card = $("nextCard");
+  card.className = "card next" + (s.kind === "none" || s.kind === "up" ? "" : " " + s.kind);
+
+  if(s.kind === "none"){
+    $("lastVal").textContent = "—";
+    $("lastMeta").textContent = "No sessions logged yet";
+    $("nextVal").textContent = "—";
+    $("nextMeta").textContent = "Start with your prescribed dose";
+    $("reason").className = "reason none";
+    $("reason").textContent = s.reason;
+    $("btnUseSuggestion").disabled = true;
+    return;
+  }
+
+  const L = s.last;
+  $("lastVal").innerHTML = esc(fmtDur(L.seconds)) + ' <small>' + esc(fmtDose(L.doseMjcm2)) + '</small>';
+  $("lastMeta").textContent = fmtDate(L.datetime) + " · grade " + L.erythema;
+
+  if(s.dose === null){
+    $("nextVal").textContent = "Hold";
+    $("nextMeta").textContent = "Treatment suspended";
+    $("btnUseSuggestion").disabled = true;
+  } else {
+    $("nextVal").innerHTML = (s.seconds !== null ? esc(fmtDur(s.seconds)) : "—") +
+      ' <small>' + esc(fmtDose(s.dose)) + '</small>';
+    const delta = L.doseMjcm2 > 0 ? (s.dose - L.doseMjcm2) / L.doseMjcm2 * 100 : 0;
+    $("nextMeta").textContent = (Math.abs(delta) < 0.05 ? "no change" :
+      (delta > 0 ? "+" : "") + fmtNum(delta,1) + "% vs last") + " · at " + fmtNum(s.irr) + " mW/cm²";
+    $("btnUseSuggestion").disabled = s.seconds === null;
+  }
+
+  $("reason").className = "reason " + s.kind;
+  $("reason").textContent = s.reason;
+}
+
+function eryHintFor(g){
+  const a = ERY[g].action;
+  if(a === "up")   return "Next session steps up by " + fmtNum(state.settings.stepPercent) + "%.";
+  if(a === "hold") return "Next session holds at the same dose.";
+  if(a === "down") return "Next session drops " + (STEP_DOWN*100) + "%.";
+  return "Treatment suspended — contact your clinician.";
+}
+
+function renderZoneChips(){
+  const all = state.settings.zones.slice();
+  for(const z of ui.draftZones) if(!all.includes(z)) all.push(z); // keep zones from an edited old session
+  $("zoneChips").innerHTML = all.map(z =>
+    '<button type="button" class="chip" data-zone="'+esc(z)+'" aria-pressed="'+
+    (ui.draftZones.includes(z) ? "true" : "false")+'">'+esc(z)+'</button>'
+  ).join("");
+}
+
+/* ---------- chart ---------- */
+
+function eryColor(g){
+  if(g >= 4) return "var(--danger)";
+  if(g >= 2) return "var(--warn)";
+  return "var(--ok)";
+}
+
+function renderChart(){
+  const box = $("chartBox");
+  let rows = state.sessions.slice().sort((a,b) => ts(a) - ts(b));
+  if(ui.range) rows = rows.filter(r => ts(r) >= Date.now() - ui.range * DAY);
+
+  if(!rows.length){
+    box.innerHTML = '<div class="empty">No sessions in this range yet.</div>';
+    return;
+  }
+
+  const W = 800, H = 300, PL = 62, PR = 14, PT = 14, PB = 30;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const val = r => ui.metric === "dose" ? r.doseMjcm2 : r.seconds;
+
+  const vals = rows.map(val);
+  const vmax = Math.max.apply(null, vals);
+  const yMax = vmax > 0 ? vmax * 1.15 : 1;
+
+  let t0 = ts(rows[0]), t1 = ts(rows[rows.length-1]);
+  if(t1 - t0 < 1) { t0 -= DAY/2; t1 += DAY/2; }
+
+  const x = t => PL + (t - t0) / (t1 - t0) * iw;
+  const y = v => PT + ih - (v / yMax) * ih;
+
+  let svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+
+            (ui.metric === "dose" ? "Dose" : "Exposure time")+' over time">';
+
+  // y grid + labels
+  for(let i = 0; i <= 4; i++){
+    const v = yMax * i / 4, py = y(v);
+    svg += '<line class="gridline" x1="'+PL+'" y1="'+py.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+py.toFixed(1)+'"/>';
+    const lbl = ui.metric === "dose" ? fmtNum(v, v >= 100 ? 0 : 1) : fmtDur(v);
+    svg += '<text class="axis-t" x="'+(PL-8)+'" y="'+(py+4).toFixed(1)+'" text-anchor="end">'+esc(lbl)+'</text>';
+  }
+  svg += '<text class="axis-t" x="'+PL+'" y="11" text-anchor="start">'+
+         (ui.metric === "dose" ? "mJ/cm²" : "exposure")+'</text>';
+
+  // x labels: first, middle, last
+  const marks = rows.length > 2 ? [t0, (t0+t1)/2, t1] : [t0, t1];
+  marks.forEach((t,i) => {
+    const anchor = i === 0 ? "start" : (i === marks.length-1 ? "end" : "middle");
+    svg += '<text class="axis-t" x="'+x(t).toFixed(1)+'" y="'+(H-10)+'" text-anchor="'+anchor+'">'+esc(fmtDay(t))+'</text>';
+  });
+
+  // line + area
+  const pts = rows.map(r => [x(ts(r)), y(val(r))]);
+  const path = pts.map((p,i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+  if(pts.length > 1){
+    const base = PT + ih;
+    svg += '<path class="area" d="'+path+' L'+pts[pts.length-1][0].toFixed(1)+' '+base+
+           ' L'+pts[0][0].toFixed(1)+' '+base+' Z"/>';
+    svg += '<path class="line" d="'+path+'"/>';
+  }
+
+  // points
+  rows.forEach((r,i) => {
+    const tip = fmtDate(r.datetime) + " — " + fmtDur(r.seconds) + " · " + fmtDose(r.doseMjcm2) +
+                " · grade " + r.erythema + (r.zones.length ? " · " + r.zones.join(", ") : "");
+    svg += '<circle cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+(r.erythema >= 2 ? 5 : 3.5)+
+           '" fill="'+eryColor(r.erythema)+'" stroke="var(--card)" stroke-width="1.5">'+
+           '<title>'+esc(tip)+'</title></circle>';
+  });
+
+  svg += "</svg>";
+  box.innerHTML = svg;
+}
+
+/* ---------- history ---------- */
+
+function renderHistory(){
+  const rows = sorted();
+  $("histCount").textContent = rows.length ? rows.length + (rows.length === 1 ? " session" : " sessions") : "";
+  if(!rows.length){
+    $("histBody").innerHTML = '<tr><td colspan="8"><div class="empty">Nothing logged yet. Your first session will appear here.</div></td></tr>';
+    return;
+  }
+  $("histBody").innerHTML = rows.map(r => {
+    const e = ERY[r.erythema];
+    return '<tr'+(r.id === ui.editingId ? ' class="editing"' : '')+'>'+
+      '<td class="num">'+esc(fmtDate(r.datetime))+'</td>'+
+      '<td class="num">'+esc(fmtDur(r.seconds))+'</td>'+
+      '<td class="num">'+esc(fmtDose(r.doseMjcm2))+(r.doseOverridden ? ' <span title="Manually entered" style="color:var(--faint)">✎</span>' : '')+'</td>'+
+      '<td class="num">'+esc(fmtNum(r.irradianceUsed))+'</td>'+
+      '<td><span class="zones">'+(r.zones.length ? esc(r.zones.join(", ")) : "—")+'</span></td>'+
+      '<td><span class="pill '+e.cls+'" title="'+esc(e.label)+'">'+r.erythema+'</span></td>'+
+      '<td><div class="note">'+(r.notes ? esc(r.notes) : "—")+'</div></td>'+
+      '<td class="act">'+
+        '<button class="sm ghost" data-edit="'+esc(r.id)+'">Edit</button> '+
+        '<button class="sm ghost danger" data-del="'+esc(r.id)+'">Delete</button>'+
+      '</td></tr>';
+  }).join("");
+}
+
+/* ============================ form ============================ */
+
+function recomputeDose(){
+  if($("f-override").checked) return;
+  const secs = readSeconds();
+  const irr = num($("f-irr").value, 0);
+  $("f-dose").value = Number.isFinite(secs) ? fmtNum(secs * irr, 1) : "";
+}
+
+function readSeconds(){
+  const v = num($("f-time").value, NaN);
+  if(!Number.isFinite(v)) return NaN;
+  return $("f-unit").value === "m" ? v * 60 : v;
+}
+
+function resetForm(){
+  ui.editingId = null;
+  ui.draftZones = [];
+  $("form").reset();
+  $("f-dt").value = toLocalInput(new Date());
+  $("f-unit").value = "s";
+  $("f-irr").value = fmtNum(state.settings.irradiance);
+  $("f-ery").value = "0";
+  $("f-override").checked = false;
+  $("f-dose").readOnly = true;
+  $("formTitle").textContent = "Log a session";
+  $("btnSave").textContent = "Save session";
+  $("btnCancel").style.display = "none";
+  $("editBadge").style.display = "none";
+  recomputeDose();
+  renderZoneChips();
+  $("eryHint").textContent = eryHintFor(0);
+}
+
+function loadIntoForm(r){
+  ui.editingId = r.id;
+  ui.draftZones = r.zones.slice();
+  const d = new Date(r.datetime);
+  $("f-dt").value = isNaN(d) ? "" : toLocalInput(d);
+  if(r.inputUnit === "m"){ $("f-unit").value = "m"; $("f-time").value = fmtNum(r.seconds/60, 4); }
+  else { $("f-unit").value = "s"; $("f-time").value = fmtNum(r.seconds, 1); }
+  $("f-irr").value = fmtNum(r.irradianceUsed);
+  $("f-override").checked = r.doseOverridden;
+  $("f-dose").readOnly = !r.doseOverridden;
+  $("f-dose").value = fmtNum(r.doseMjcm2, 1);
+  $("f-ery").value = String(r.erythema);
+  $("f-notes").value = r.notes;
+  $("formTitle").textContent = "Edit session";
+  $("btnSave").textContent = "Update session";
+  $("btnCancel").style.display = "";
+  $("editBadge").style.display = "";
+  $("editBadge").textContent = "Editing " + fmtDate(r.datetime);
+  renderZoneChips();
+  $("eryHint").textContent = eryHintFor(r.erythema);
+  $("formTitle").scrollIntoView({ behavior:"smooth", block:"center" });
+}
+
+/* ============================ export / import ============================ */
+
+function download(name, mime, text){
+  const blob = new Blob([text], { type:mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function stamp(){
+  const d = new Date(), p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+}
+
+function exportJson(){
+  download("uvb-tracker-"+stamp()+".json", "application/json", JSON.stringify(state, null, 2));
+}
+
+function csvCell(v){
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+
+function exportCsv(){
+  const head = ["id","datetime","exposure_seconds","irradiance_mw_cm2","dose_mj_cm2",
+                "dose_overridden","zones","erythema_grade","erythema_label","notes"];
+  const lines = [head.join(",")];
+  for(const r of sorted()){
+    lines.push([
+      r.id, r.datetime, r.seconds, r.irradianceUsed, Math.round(r.doseMjcm2*100)/100,
+      r.doseOverridden, r.zones.join("; "), r.erythema, ERY[r.erythema].label, r.notes
+    ].map(csvCell).join(","));
+  }
+  download("uvb-tracker-"+stamp()+".csv", "text/csv", lines.join("\r\n"));
+}
+
+function handleImportFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    let clean = null;
+    try { clean = sanitize(JSON.parse(String(reader.result))); }
+    catch(e){ clean = null; }
+    if(!clean){
+      alert("That file isn't a valid UVB Tracker backup. Nothing was changed.");
+      return;
+    }
+    ui.pendingImport = clean;
+    const known = new Set(state.sessions.map(r => r.id));
+    const fresh = clean.sessions.filter(r => !known.has(r.id)).length;
+    $("impSummary").innerHTML =
+      "<b>"+clean.sessions.length+"</b> session"+(clean.sessions.length===1?"":"s")+" in this file, "+
+      "<b>"+fresh+"</b> not already here.<br><br>"+
+      "<b>Merge</b> adds the new ones and updates matching IDs, keeping everything else. "+
+      "<b>Replace all</b> discards your current "+state.sessions.length+" session"+
+      (state.sessions.length===1?"":"s")+" and settings.";
+    $("importOverlay").classList.add("on");
+  };
+  reader.onerror = () => alert("Could not read that file.");
+  reader.readAsText(file);
+}
+
+function applyImport(mode){
+  const inc = ui.pendingImport;
+  if(!inc) return;
+  if(mode === "replace"){
+    state = inc;
+  } else {
+    const map = new Map(state.sessions.map(r => [r.id, r]));
+    for(const r of inc.sessions) map.set(r.id, r);
+    state.sessions = Array.from(map.values());
+    // merge zone vocabulary so imported sessions' areas stay selectable
+    for(const z of inc.settings.zones) if(!state.settings.zones.includes(z)) state.settings.zones.push(z);
+  }
+  ui.pendingImport = null;
+  $("importOverlay").classList.remove("on");
+  save(); resetForm(); render();
+}
+
+/* ============================ settings ============================ */
+
+function renderSettingsZones(){
+  $("setZones").innerHTML = state.settings.zones.map(z =>
+    '<span class="chip" aria-pressed="false">'+esc(z)+
+    '<span class="x" data-rmzone="'+esc(z)+'" role="button" tabindex="0" aria-label="Remove '+esc(z)+'">×</span></span>'
+  ).join("") || '<span class="hint">No areas defined.</span>';
+}
+
+function openSettings(){
+  $("s-irr").value = fmtNum(state.settings.irradiance);
+  $("s-step").value = fmtNum(state.settings.stepPercent);
+  renderSettingsZones();
+  $("settingsOverlay").classList.add("on");
+}
+
+function commitSettings(){
+  state.settings.irradiance = Math.max(0, num($("s-irr").value, state.settings.irradiance));
+  state.settings.stepPercent = Math.min(100, Math.max(0, num($("s-step").value, state.settings.stepPercent)));
+  save();
+}
+
+/* ============================ wiring ============================ */
+
+function wire(){
+  // form inputs
+  ["f-time","f-irr"].forEach(id => $(id).addEventListener("input", recomputeDose));
+  $("f-unit").addEventListener("change", recomputeDose);
+
+  $("f-override").addEventListener("change", e => {
+    $("f-dose").readOnly = !e.target.checked;
+    if(!e.target.checked) recomputeDose(); else $("f-dose").focus();
+  });
+
+  $("f-ery").addEventListener("change", e => { $("eryHint").textContent = eryHintFor(+e.target.value); });
+
+  $("zoneChips").addEventListener("click", e => {
+    const b = e.target.closest("[data-zone]");
+    if(!b) return;
+    const z = b.dataset.zone;
+    const i = ui.draftZones.indexOf(z);
+    if(i >= 0) ui.draftZones.splice(i,1); else ui.draftZones.push(z);
+    renderZoneChips();
+  });
+
+  $("btnNow").addEventListener("click", () => { $("f-dt").value = toLocalInput(new Date()); });
+  $("btnCancel").addEventListener("click", () => { resetForm(); render(); });
+
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const secs = readSeconds();
+    if(!Number.isFinite(secs) || secs < 0){ alert("Enter a valid exposure time."); return; }
+    const dtv = $("f-dt").value;
+    if(!dtv || isNaN(Date.parse(dtv))){ alert("Enter a valid date and time."); return; }
+
+    const irr = Math.max(0, num($("f-irr").value, 0));
+    const overridden = $("f-override").checked;
+    const dose = overridden ? Math.max(0, num($("f-dose").value, 0)) : secs * irr;
+
+    const rec = {
+      id: ui.editingId || newId(),
+      datetime: new Date(dtv).toISOString(),
+      seconds: secs,
+      inputUnit: $("f-unit").value,
+      irradianceUsed: irr,
+      doseMjcm2: dose,
+      doseOverridden: overridden,
+      zones: ui.draftZones.slice(),
+      erythema: +$("f-ery").value,
+      notes: $("f-notes").value.trim()
+    };
+
+    if(ui.editingId){
+      const i = state.sessions.findIndex(r => r.id === ui.editingId);
+      if(i >= 0) state.sessions[i] = rec; else state.sessions.push(rec);
+    } else {
+      state.sessions.push(rec);
+    }
+    save(); resetForm(); render();
+  });
+
+  // suggestion → form
+  $("btnUseSuggestion").addEventListener("click", () => {
+    const s = suggest();
+    if(s.kind === "none" || s.seconds === null) return;
+    resetForm();
+    // 4dp on the minutes value so the recomputed dose still matches the suggested one
+    if(s.seconds >= 60){ $("f-unit").value = "m"; $("f-time").value = fmtNum(s.seconds/60, 4); }
+    else { $("f-unit").value = "s"; $("f-time").value = fmtNum(s.seconds, 1); }
+    $("f-irr").value = fmtNum(s.irr);
+    recomputeDose();
+    $("f-time").focus();
+  });
+
+  // history actions
+  $("histBody").addEventListener("click", e => {
+    const ed = e.target.closest("[data-edit]");
+    if(ed){
+      const r = state.sessions.find(x => x.id === ed.dataset.edit);
+      if(r) loadIntoForm(r);
+      renderHistory();
+      return;
+    }
+    const del = e.target.closest("[data-del]");
+    if(del){
+      const r = state.sessions.find(x => x.id === del.dataset.del);
+      if(!r) return;
+      if(!confirm("Delete the session on " + fmtDate(r.datetime) + "?\n\nThis cannot be undone.")) return;
+      state.sessions = state.sessions.filter(x => x.id !== r.id);
+      if(ui.editingId === r.id) resetForm();
+      save(); render();
+    }
+  });
+
+  // chart toggles
+  $("segMetric").addEventListener("click", e => {
+    const b = e.target.closest("[data-metric]"); if(!b) return;
+    ui.metric = b.dataset.metric;
+    Array.from($("segMetric").children).forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+    renderChart();
+  });
+  $("segRange").addEventListener("click", e => {
+    const b = e.target.closest("[data-range]"); if(!b) return;
+    ui.range = +b.dataset.range;
+    Array.from($("segRange").children).forEach(c => c.setAttribute("aria-pressed", String(c === b)));
+    renderChart();
+  });
+
+  // backup
+  $("btnExportJson").addEventListener("click", exportJson);
+  $("btnExportCsv").addEventListener("click", exportCsv);
+  $("btnImport").addEventListener("click", () => $("fileInput").click());
+  $("fileInput").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if(f) handleImportFile(f);
+    e.target.value = "";
+  });
+  $("btnImpCancel").addEventListener("click", () => {
+    ui.pendingImport = null; $("importOverlay").classList.remove("on");
+  });
+  $("btnImpMerge").addEventListener("click", () => applyImport("merge"));
+  $("btnImpReplace").addEventListener("click", () => applyImport("replace"));
+
+  // settings
+  $("btnSettings").addEventListener("click", openSettings);
+  $("btnCloseSettings").addEventListener("click", () => {
+    commitSettings();
+    $("settingsOverlay").classList.remove("on");
+    if(!ui.editingId) $("f-irr").value = fmtNum(state.settings.irradiance);
+    recomputeDose();
+    render();
+  });
+  ["s-irr","s-step"].forEach(id => $(id).addEventListener("change", () => { commitSettings(); renderNext(); }));
+
+  $("btnAddZone").addEventListener("click", addZone);
+  $("s-newzone").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); addZone(); } });
+  function addZone(){
+    const v = $("s-newzone").value.trim();
+    if(!v) return;
+    if(!state.settings.zones.some(z => z.toLowerCase() === v.toLowerCase())) state.settings.zones.push(v);
+    $("s-newzone").value = "";
+    save(); renderSettingsZones(); renderZoneChips();
+  }
+
+  $("setZones").addEventListener("click", e => {
+    const x = e.target.closest("[data-rmzone]"); if(!x) return;
+    state.settings.zones = state.settings.zones.filter(z => z !== x.dataset.rmzone);
+    save(); renderSettingsZones(); renderZoneChips();
+  });
+
+  $("btnWipe").addEventListener("click", () => {
+    if(!confirm("Erase every session and setting stored in this browser?\n\nExport a backup first — this cannot be undone.")) return;
+    if(!confirm("Really erase " + state.sessions.length + " session(s)? Last chance.")) return;
+    state = blank();
+    try { localStorage.removeItem(KEY); } catch(e){}
+    $("settingsOverlay").classList.remove("on");
+    resetForm(); render();
+  });
+
+  // dismiss overlays
+  document.querySelectorAll(".overlay").forEach(o => {
+    o.addEventListener("click", e => {
+      if(e.target !== o) return;
+      if(o.id === "settingsOverlay"){ commitSettings(); render(); }
+      if(o.id === "importOverlay") ui.pendingImport = null;
+      o.classList.remove("on");
+    });
+  });
+  document.addEventListener("keydown", e => {
+    if(e.key !== "Escape") return;
+    document.querySelectorAll(".overlay.on").forEach(o => {
+      if(o.id === "settingsOverlay"){ commitSettings(); render(); }
+      if(o.id === "importOverlay") ui.pendingImport = null;
+      o.classList.remove("on");
+    });
+  });
+}
+
+/* ============================ boot ============================ */
+
+load();
+wire();
+resetForm();
+render();
+</script>
+</body>
+</html>
