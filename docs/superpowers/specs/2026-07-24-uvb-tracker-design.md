@@ -30,7 +30,7 @@ One localStorage key, `uvbTracker.v1`.
 
 ```js
 {
-  schema: 1,
+  schema: 2,
   settings: {
     irradiance: 8,        // mW/cm², the lamp's current output
     stepPercent: 15,      // increment applied on a clean session
@@ -45,11 +45,21 @@ One localStorage key, `uvbTracker.v1`.
     doseMjcm2,            // mJ/cm²
     doseOverridden,       // true = user typed the dose; stop recomputing it
     zones: [],            // free strings, not references
-    erythema,             // 0–4
+    response: {           // null until assessed — see "Skin response" below
+      grade,              // 0–4
+      observedAt,         // ISO 8601; when the skin was actually read
+      note
+    } | null,
     notes
   }]
 }
 ```
+
+**Schema 1 → 2 migration.** Version 1 stored a bare `erythema: 0–4` graded at logging time.
+`normalizeResponse()` carries it into `response`, timestamped to the session itself. The lag
+then reads as 0 h and the UI flags it as read before erythema develops — which is exactly what
+those values were. Migration preserves the data without laundering it into something more
+trustworthy than it is.
 
 ### Design decisions in the model
 
@@ -68,24 +78,96 @@ changing the time or irradiance will not clobber it. Overridden rows are marked 
 corrupt sessions that already recorded it. The form widens its chip list to include any
 zone present on the record being edited.
 
-## Erythema grading and the increment rule
+## Skin response: timing and grading
 
-The skin response grade recorded on a session determines what the app suggests next.
+### Why response is a separate record
 
-| Grade | Meaning | Effect on next session |
+UVB erythema **begins 2–6 h after exposure, peaks at 12–18 h, and persists ~48 h**. MED
+phototesting is read at 24 h by convention. Grading at the moment of treatment therefore
+measures nothing — the reaction has not happened yet — and would systematically under-read.
+
+Consequently the entry form has **no** response control at all. Removing the affordance is
+the point: a session is logged when it happens, and the response is recorded later as its own
+timestamped observation. `response` is `null` until then, and `null` is a first-class state
+distinct from grade 0 ("no erythema"), which is itself a meaningful finding.
+
+### The increment rule
+
+Published protocol reads the skin **immediately before the next treatment** and lets that
+reading drive the dose. The app follows the DermNet NZ scheme:
+
+| Grade | Finding | Effect on next session |
 |---|---|---|
-| 0 | No response | `+stepPercent` |
-| 1 | Faint pink, fades within 24h | `+stepPercent` |
-| 2 | Defined erythema, no symptoms | Hold — repeat the same dose |
-| 3 | Erythema with tenderness / burning | `−25%` |
-| 4 | Blistering / pain | Stop — no dose suggested at all |
+| 0 | No erythema | `+stepPercent` |
+| 1 | Asymptomatic pink erythema | Hold — repeat the same dose |
+| 2 | Symptomatic red erythema, now resolved | `−10%` |
+| 3 | Persistent erythema with tenderness | **Skip** this treatment |
+| 4 | Severe pain or blistering | Withhold, then resume `−25%` |
 
-This mirrors the shape of standard narrowband-UVB protocols, but the numbers are the
-user's to set. Only the step-up percentage is configurable; the −25% step-down is fixed,
-on the view that a burn response should not be tunable downward by the person who got burned.
+Only the step-up percentage is configurable. The −10% and −25% reductions are fixed, on the
+view that a burn response should not be tunable downward by the person who got burned.
 
-Grade 4 does not produce a reduced number. It produces no number, disables the
-"Load into form" control, and shows a message to suspend and contact a clinician.
+Grade 3 produces no dose at all and disables the "Load into form" control — *skip* is an
+outcome the arithmetic cannot express as a number. Grade 4 does yield a resume dose, because
+the user will eventually need it and forcing manual arithmetic at that moment is worse, but
+it is labelled "on resuming" and carries an explicit instruction to contact a clinician.
+
+### The assessment window
+
+An unassessed session is surfaced in an **Awaiting skin check** card with a state derived
+from elapsed time: *too early* (<12 h), *ready* (12–48 h), *overdue* (>48 h, erythema may
+have faded). The response modal shows the same lag for whatever observation time is entered
+and warns outside the window, so a reading taken at 3 h is recorded honestly as a 3 h reading
+rather than silently treated as authoritative.
+
+An observation may not predate its session — rejected on save, clamped on import.
+
+### Per-area dose ladders
+
+**Each body area runs its own ladder.** The previous treatment *of that area* governs its next
+dose, regardless of what other areas did in between. Treating left and right hands in separate
+sessions means two independent ramps that must not contaminate each other — a global "most
+recent session" reads whichever hand happened to be logged last, which is arbitrary.
+
+`lastForZone(zone)` resolves the most recent session whose `zones` include that area. A session
+covering several areas feeds every one of their ladders, since the dose reached all of them.
+
+The suggestion is scoped to **the areas currently selected in the entry form**, recomputing as
+chips are toggled. The card header names the scope, so the number on screen is never ambiguous
+about what it applies to.
+
+| Areas selected | Behaviour |
+|---|---|
+| One | That area's ladder. Clean case. |
+| Several | Most constrained area governs, at the **lowest** dose any of them allows |
+| None | Falls back to the log as a whole — preserves behaviour for users who don't tag areas |
+
+**Combining rule.** A single exposure covering several areas is bound by its most constrained
+member, ranked `up < hold < down10 < none < withhold < skip < pending`. The dose is the minimum
+across areas, since the lowest ceiling binds them all. When areas disagree the reason says so
+and suggests treating them separately to keep the ladders apart — collapsing two ladders into
+one cautious number loses information the user needs.
+
+A per-area breakdown lists each selected area with its own reading and recommendation, with the
+governing row highlighted. With nothing selected it becomes an overview of every area that has
+history, so the state of an area you are *not* currently treating stays visible.
+
+**Self-exclusion.** While a session is being edited it is excluded from its own ladder, so the
+suggestion reflects the prior session rather than the half-edited row.
+
+**Selection survives loading.** "Load into form" carries the area selection through the form
+reset — the selection is what produced the suggestion, so clearing it would invalidate the
+number just loaded.
+
+### Refusing to guess
+
+If the governing session has no response, `suggest()` returns `kind: "pending"`: no dose,
+no exposure time, "Load into form" disabled, and a message naming the unassessed session.
+Since the protocol *is* "read the skin, then dose", an increment computed without that
+reading has no basis. Guessing `+15%` would be worse than refusing.
+
+Where a reading was taken before the erythema window opened, the suggestion still computes
+but appends a caveat naming the actual lag.
 
 ## Components
 
@@ -94,9 +176,10 @@ Rendering is a set of pure `render*()` functions reading global `state`. Any mut
 volume (a few hundred sessions at most) makes full re-render free.
 
 ### Next session card
-Shows last session's time/dose, the suggested next time/dose, the percentage delta, and a
-plain-language sentence naming the grade that drove the decision. Colour-coded by outcome:
-green step-up, amber hold/step-down, red stop.
+Shows the governing session's time/dose, the suggested next time/dose, the percentage delta,
+and a plain-language sentence naming the reading that drove the decision. Colour-coded by
+outcome. Scoped to the areas selected in the form (see *Per-area dose ladders*), with the
+scope named in the header and a per-area breakdown beneath.
 
 Suggestion arithmetic works in **dose**, then converts to time using the *settings*
 irradiance — not whatever is currently typed into the form. This is what makes a bulb
@@ -106,23 +189,62 @@ change propagate correctly: the target dose is preserved, the exposure time adju
 
 ### Entry form
 Date/time, exposure (number + seconds/minutes unit), per-session irradiance, computed dose
-with a manual-override checkbox, erythema select with a live hint of what the choice implies
-for next time, zone chips, notes.
+with a manual-override checkbox, zone chips, notes. **Session facts only** — no skin
+response, for the reasons above.
 
 Doubles as the edit surface. Clicking Edit in the history table loads the row here, retitles
 the card, reveals Cancel, and highlights the source row. Chosen over inline table editing
-because it works on a phone, which is where a session gets logged.
+because it works on a phone, which is where a session gets logged. Editing a session carries
+its existing `response` through untouched — the two are edited on separate surfaces and must
+not clobber each other.
+
+### Response modal
+The single place a response is set, changed, or cleared, reached from either the pending card
+or the history table. Holds the five grades as labelled buttons (each with a plain-language
+description), the observation time defaulting to now, a live lag readout, and a note field.
+Clearing a response returns the session to pending rather than defaulting it to grade 0.
+
+One surface for one concern: the modal owns `response`, the form owns everything else.
 
 ### Chart
 Hand-built SVG, `viewBox` 800×300, scaled to container width. Line + faint area fill.
 X axis is real elapsed time, not session index, so gaps in treatment are visible as gaps.
 Y axis starts at zero with 5 gridlines.
 
-Points are coloured by erythema grade (green 0–1, amber 2–3, red 4) and enlarged at grade ≥2,
-so a burn that interrupted a ramp is legible at a glance. Native SVG `<title>` supplies
-hover detail — no tooltip engine.
+Points are coloured by response grade across a green→red ramp and enlarged at grade ≥2, so a
+burn that interrupted a ramp is legible at a glance. Unassessed sessions render as hollow
+outlined dots — visibly missing data rather than an implied zero. Native SVG `<title>`
+supplies hover detail — no tooltip engine.
 
-Toggles: dose vs exposure time, 30d / 90d / all.
+**Response ribbon.** Beneath the plot, sharing the same x-axis, a strip of one cell per
+session coloured by grade; unassessed cells are hollow with a dashed outline. Grade is
+ordinal, not a quantity, so plotting it as a second line or a right-hand axis would imply
+arithmetic that does not exist. Stacking it as a categorical band keeps the dose curve
+readable while making the dose/reaction relationship visible in one glance — the ramp above,
+the skin's answer below. The ribbon honours the body-area filter along with everything else.
+
+Toggles: dose vs exposure time, 30d / 90d / all, and a body-area filter.
+
+#### Body-area filter
+
+A session can treat several areas, so filtering by area means *sessions whose zone list
+contains it*. The dose plotted is the session dose — the dose that area received — not a
+share of it. The axis rescales to the filtered subset, so an area treated only early in a
+course reads at its own scale rather than as a stub on a longer timeline. A subtitle reports
+"N sessions of M in range" to keep the subset honest about what is being hidden.
+
+The option list is rebuilt from `zoneUniverse()` on every render, so it tracks settings
+without a subscription mechanism. Its two rules:
+
+- **Added in settings → appears immediately**, in settings order.
+- **Removed in settings → disappears only if no session used it.** An area still present in
+  history stays selectable under a "No longer in settings" group. Removing "Back" from the
+  vocabulary means *stop offering it on new entries*; it cannot mean *make five years of
+  back treatments unchartable*. This mirrors the entry form, which already widens its chip
+  list to cover zones on the record being edited.
+
+If the active filter names an area that has vanished from both settings and history, it
+falls back to "All areas" rather than silently charting nothing.
 
 ### History table
 Reverse-chronological, all fields, erythema as a coloured pill, edit and delete per row.
@@ -130,7 +252,10 @@ Delete confirms with the session's date in the prompt.
 
 ### Backup
 - **JSON** — full fidelity including settings, round-trips exactly.
-- **CSV** — flat, ten columns, spreadsheet-friendly, one-way. Quoted per RFC 4180.
+- **CSV** — flat, thirteen columns, spreadsheet-friendly, one-way. Quoted per RFC 4180.
+  Response is broken out into `response_grade`, `response_label`, `response_observed_at`,
+  `response_hours_after`, and `response_note`; unassessed rows carry a blank grade and the
+  label "not assessed" rather than a misleading 0.
 - **Import** — JSON only. Parsed, validated, then a modal reports how many sessions the
   file holds and how many are new before offering **Merge** (add new, update matching IDs,
   absorb unknown zones, keep local settings) or **Replace all** (discard everything). Never
@@ -156,19 +281,67 @@ in the second prompt.
 
 ## Testing
 
-Verified by driving the live page in a browser: 58 assertions across formatting helpers, the
-suggestion engine at all five grades, form-to-storage round-trips, override latching, edit
+Verified by driving the live page in a browser: 220 assertions across formatting helpers, the
+suggestion engine at every grade, form-to-storage round-trips, override latching, edit
 without duplication, delete, merge/replace import, junk-file rejection, export payload
 validity and CSV quoting against notes containing commas, quotes, and newlines. Both light
 and dark rendering checked; console clean.
 
-Two defects were found and fixed this way:
+Coverage concentrates on the parts most likely to break:
+
+- **Body-area filter (29)** — filter × date range, filter across a metric switch, adding a
+  zone mid-session, removing an unused zone, removing the actively-filtered zone while it
+  still has history, removing a zone with no history while it is selected, zones via import.
+- **Response engine (21)** — every grade's dose rule, skip vs withhold presentation, the
+  three assessment-window states, early-reading caveat, pending refusal.
+- **Response modal (35)** — refusal without a grade, refusal of a pre-session observation,
+  save, reopen-and-change, clear-back-to-pending, Esc discarding without writing.
+- **Migration and ribbon (25)** — schema 1 carry-over, malformed response rejection, grade 0
+  surviving falsy checks, ribbon cell colouring, hollow unassessed cells.
+- **Per-area ladders (51)** — an area pulling its own prior session rather than the globally
+  newest one, multi-area sessions feeding every ladder they touch, most-cautious governance,
+  lowest-dose selection when areas disagree, pending in one area blocking a combined exposure,
+  untreated areas, self-exclusion while editing, and selection surviving "Load into form".
+
+Three defects were found and fixed this way:
 
 1. `fmtNum` stripped trailing zeros with a regex that did not require a decimal point, so
    180 mJ/cm² displayed as "18". Wrong everywhere a dose appeared.
 2. Loading a suggestion into the form rounded the minutes value to 2 decimals before
    converting back, drifting the dose (1380 → 1382.4). Now carries 4 decimals, making the
    round trip exact at practical values.
+3. A future-dated session rendered the "Last session" tile as "-1d". The date field permits
+   future entries, so the tile now reports "Scheduled" and the pending card matches.
+
+## Deferred — revisit later
+
+### Per-area irradiance
+
+**Raised 2026-07-24, deferred by the user the same day. Not rejected — parked.**
+
+Irradiance is currently one value per session (`irradianceUsed`). Since dose is
+`irradiance × seconds`, the app assumes every area in a session received the same mW/cm².
+
+That holds when areas are treated at a consistent lamp distance. It breaks when they are not —
+a hand held close to the lamp and a back at arm's length receive materially different
+irradiance from the same fixture. Under the current model the user has two bad options: enter
+one averaged figure (making both areas' doses wrong in opposite directions) or override the
+dose manually per session (losing the time→dose relationship that drives the ladder).
+
+The distortion compounds. Per-area ladders ramp independently on *recorded dose*, so a
+systematically over-stated irradiance for one area inflates its whole ramp.
+
+If picked up, roughly:
+
+- `settings.zoneIrradiance: { [zone]: mW/cm² }`, falling back to `settings.irradiance` for any
+  area without its own figure — so existing data and single-distance users are unaffected.
+- A session spanning areas with differing irradiance can no longer carry one `doseMjcm2`.
+  Either store dose per area, or (simpler) treat differing irradiance as a signal to prompt
+  splitting into one session per area — which is what the user already does in practice.
+- Schema 3 with migration; `irradianceUsed` stays as the per-session snapshot for old records.
+
+The second bullet is the real design question, and the reason this is not a small change: it
+decides whether `doseMjcm2` stays a scalar on the session or becomes per-area.
 
 ## Deliberately excluded
 
@@ -177,6 +350,12 @@ Two defects were found and fixed this way:
 - Cumulative lifetime-exposure risk modelling — a clinical judgement, not arithmetic.
 - Cloud sync or encryption — the answer to both is export the JSON.
 - Editing history inline in the table — the form already does it, on every screen size.
+
+## Sources
+
+- [DermNet NZ — UVB phototherapy](https://dermnetnz.org/cme/phototherapy/uvb-phototherapy)
+  — erythema timing (begins 2–6 h, peaks 12–18 h, persists ~48 h), MED read at 24 h, and the
+  pre-treatment assessment scheme the increment rules implement.
 
 ## Known limitation
 

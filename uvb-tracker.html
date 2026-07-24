@@ -12,6 +12,10 @@
   --ok:#047857; --ok-soft:#e7f6f0;
   --warn:#b45309; --warn-soft:#fdf3e3;
   --danger:#b91c1c; --danger-soft:#fdeced;
+  /* skin-response grades 0-4, plus the not-yet-assessed state */
+  --r0:#047857; --r1:#a16207; --r2:#c2410c; --r3:#b91c1c; --r4:#7f1d1d;
+  --r0s:#e7f6f0; --r1s:#fbf3df; --r2s:#fdeee4; --r3s:#fdeced; --r4s:#f7e3e5;
+  --pend:#64748b; --pend-s:#f1f3f7;
   --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
   --radius:14px;
 }
@@ -23,6 +27,9 @@
     --ok:#34d399; --ok-soft:#10261f;
     --warn:#fbbf24; --warn-soft:#2a2110;
     --danger:#f87171; --danger-soft:#2c1416;
+    --r0:#34d399; --r1:#facc15; --r2:#fb923c; --r3:#f87171; --r4:#ef4444;
+    --r0s:#10261f; --r1s:#2a2410; --r2s:#2b1c11; --r3s:#2c1416; --r4s:#361518;
+    --pend:#8b94a7; --pend-s:#1b2130;
     --shadow:0 1px 2px rgba(0,0,0,.4);
   }
 }
@@ -105,6 +112,19 @@ header{
 .reason.stop{background:var(--danger-soft);color:var(--danger)}
 .reason.none{background:var(--card-2);color:var(--muted)}
 
+.scope{font-size:12.5px;color:var(--muted);font-weight:500}
+.areas-hd{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+  font-weight:600;margin:14px 0 7px}
+.areas{display:flex;flex-direction:column;gap:6px}
+.area-row{
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:12.5px;
+  padding:7px 10px;border:1px solid var(--border-2);border-radius:9px;background:var(--card-2);
+}
+.area-row.gov{border-color:var(--accent);background:var(--accent-soft)}
+.area-row .nm{font-weight:650;flex:1;min-width:78px}
+.area-row .sug{font-variant-numeric:tabular-nums;font-weight:650}
+.area-row .sug.muted{color:var(--muted);font-weight:500}
+
 /* ---------- forms ---------- */
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
 input,select,textarea,button{font:inherit;color:inherit}
@@ -154,6 +174,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg)}
 
 /* ---------- chart ---------- */
+.filter-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:-4px 0 12px}
+.inline-lbl{margin:0;flex:none}
+select.mini{width:auto;min-width:130px;padding:5px 9px;font-size:12.5px;border-radius:9px}
+.filter-row .hint{margin-top:0;flex:1;min-width:120px;text-align:right}
 .chart-box{width:100%;overflow-x:auto}
 svg.chart{width:100%;height:auto;display:block;min-width:420px}
 .gridline{stroke:var(--border);stroke-width:1}
@@ -181,12 +205,46 @@ td.act{text-align:right;white-space:nowrap}
   display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:650;
   font-variant-numeric:tabular-nums;
 }
-.e0{background:var(--ok-soft);color:var(--ok)}
-.e1{background:var(--ok-soft);color:var(--ok)}
-.e2{background:var(--warn-soft);color:var(--warn)}
-.e3{background:var(--warn-soft);color:var(--warn)}
-.e4{background:var(--danger-soft);color:var(--danger)}
+button.pill{border:1px solid transparent;font-family:inherit;line-height:1.5}
+button.pill:hover{border-color:currentColor}
+.g0{background:var(--r0s);color:var(--r0)}
+.g1{background:var(--r1s);color:var(--r1)}
+.g2{background:var(--r2s);color:var(--r2)}
+.g3{background:var(--r3s);color:var(--r3)}
+.g4{background:var(--r4s);color:var(--r4)}
+.gp{background:var(--pend-s);color:var(--pend)}
+td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:tabular-nums}
 .empty{text-align:center;color:var(--faint);padding:34px 12px;font-size:13.5px}
+
+/* ---------- pending assessments ---------- */
+.pending{border-left:3px solid var(--warn)}
+.pend-list{display:flex;flex-direction:column;gap:8px}
+.pend-row{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--card-2);border:1px solid var(--border-2);border-radius:11px;padding:10px 12px;
+}
+.pend-row .who{flex:1;min-width:170px}
+.pend-row .when{font-size:13px;font-weight:600}
+.pend-row .det{font-size:11.5px;color:var(--muted);margin-top:2px}
+.due{font-size:11px;font-weight:650;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.due.early{background:var(--pend-s);color:var(--pend)}
+.due.ready{background:var(--warn-soft);color:var(--warn)}
+.due.late{background:var(--danger-soft);color:var(--danger)}
+
+/* ---------- response picker ---------- */
+.grades{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.grade-opt{
+  display:flex;align-items:flex-start;gap:10px;text-align:left;width:100%;
+  padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);
+  font-size:13px;font-weight:500;line-height:1.35;
+}
+.grade-opt:hover{border-color:var(--accent-2)}
+.grade-opt[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.grade-opt .dot{width:11px;height:11px;border-radius:50%;flex:none;margin-top:4px}
+.grade-opt .txt b{display:block;font-weight:650}
+.grade-opt .txt span{color:var(--muted);font-size:11.5px}
+.obs-line{font-size:11.5px;color:var(--muted);margin-top:6px}
+.obs-line.warn{color:var(--warn)}
 
 /* ---------- modal ---------- */
 .overlay{
@@ -239,9 +297,20 @@ td.act{text-align:right;white-space:nowrap}
 
   <div class="grid">
     <div>
+      <!-- awaiting skin check -->
+      <div class="card pending" id="pendCard" style="display:none">
+        <div class="card-hd"><h2>Awaiting skin check</h2><div class="spacer"></div>
+          <span class="hint" id="pendCount"></span>
+        </div>
+        <div class="pend-list" id="pendList"></div>
+        <div class="hint" style="margin-top:10px">Erythema begins 2–6h after exposure, peaks at 12–18h and
+          fades over about 48h. Read it before your next session.</div>
+      </div>
+
       <!-- next session -->
       <div class="card next" id="nextCard">
-        <div class="card-hd"><h2>Next session</h2><div class="spacer"></div>
+        <div class="card-hd"><h2>Next session</h2><span class="scope" id="nextScope"></span>
+          <div class="spacer"></div>
           <button class="sm" id="btnUseSuggestion">Load into form</button>
         </div>
         <div class="next-row">
@@ -258,6 +327,10 @@ td.act{text-align:right;white-space:nowrap}
           </div>
         </div>
         <div class="reason none" id="reason">Log a session to get a suggestion.</div>
+        <div id="areaWrap" style="display:none">
+          <div class="areas-hd" id="areasHd">By area</div>
+          <div class="areas" id="areaBreak"></div>
+        </div>
       </div>
 
       <!-- entry form -->
@@ -295,18 +368,6 @@ td.act{text-align:right;white-space:nowrap}
               <label class="check"><input type="checkbox" id="f-override"> Enter dose manually</label>
             </div>
 
-            <div>
-              <label for="f-ery">Skin response (erythema)</label>
-              <select id="f-ery">
-                <option value="0">0 · None</option>
-                <option value="1">1 · Faint pink, fades &lt;24h</option>
-                <option value="2">2 · Defined erythema, no symptoms</option>
-                <option value="3">3 · Erythema + tenderness / burning</option>
-                <option value="4">4 · Blistering / pain</option>
-              </select>
-              <div class="hint" id="eryHint"></div>
-            </div>
-
             <div class="f-full">
               <label>Body areas treated</label>
               <div class="chips" id="zoneChips"></div>
@@ -314,7 +375,9 @@ td.act{text-align:right;white-space:nowrap}
 
             <div class="f-full">
               <label for="f-notes">Notes</label>
-              <textarea id="f-notes" placeholder="Skin response detail, itching, medications, missed spots…"></textarea>
+              <textarea id="f-notes" placeholder="Medications, missed spots, how the session went…"></textarea>
+              <div class="hint">Skin response is recorded separately — erythema peaks 12–18h after exposure,
+                so it can't be judged now. The session will appear under “Awaiting skin check”.</div>
             </div>
           </div>
           <div class="actions">
@@ -341,12 +404,19 @@ td.act{text-align:right;white-space:nowrap}
             <button type="button" data-range="0" aria-pressed="false">All</button>
           </div>
         </div>
+        <div class="filter-row">
+          <label for="selZone" class="inline-lbl">Body area</label>
+          <select id="selZone" class="mini"><option value="">All areas</option></select>
+          <span class="hint" id="chartSub"></span>
+        </div>
         <div class="chart-box" id="chartBox"></div>
         <div class="legend">
-          <span><i style="background:var(--ok)"></i>Grade 0–1</span>
-          <span><i style="background:var(--warn)"></i>Grade 2–3</span>
-          <span><i style="background:var(--danger)"></i>Grade 4</span>
-          <span style="color:var(--faint)">Hover a point for detail</span>
+          <span><i style="background:var(--r0)"></i>None</span>
+          <span><i style="background:var(--r1)"></i>Pink</span>
+          <span><i style="background:var(--r2)"></i>Red</span>
+          <span><i style="background:var(--r3)"></i>Tender</span>
+          <span><i style="background:var(--r4)"></i>Severe</span>
+          <span><i style="background:var(--pend)"></i>Not assessed</span>
         </div>
       </div>
 
@@ -374,10 +444,37 @@ td.act{text-align:right;white-space:nowrap}
       <table>
         <thead><tr>
           <th>Date &amp; time</th><th>Exposure</th><th>Dose</th><th>Irradiance</th>
-          <th>Areas</th><th>Erythema</th><th>Notes</th><th></th>
+          <th>Areas</th><th>Skin response</th><th>Notes</th><th></th>
         </tr></thead>
         <tbody id="histBody"></tbody>
       </table>
+    </div>
+  </div>
+</div>
+
+<!-- skin response modal -->
+<div class="overlay" id="respOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="respTitle">
+    <h2 id="respTitle">Record skin response</h2>
+    <p id="respFor"></p>
+    <div style="margin-top:14px">
+      <label for="r-when">Observed at</label>
+      <input type="datetime-local" id="r-when">
+      <div class="obs-line" id="respGap"></div>
+    </div>
+    <div style="margin-top:14px">
+      <label>What does the skin look like?</label>
+      <div class="grades" id="respGrades"></div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="r-note">Note (optional)</label>
+      <textarea id="r-note" placeholder="Where, how it felt, how long it lasted…"></textarea>
+    </div>
+    <div class="actions">
+      <button type="button" class="danger ghost" id="btnRespClear">Clear</button>
+      <div style="flex:1"></div>
+      <button type="button" class="ghost" id="btnRespCancel">Cancel</button>
+      <button type="button" class="primary" id="btnRespSave">Save response</button>
     </div>
   </div>
 </div>
@@ -437,26 +534,39 @@ const DAY = 86400000;
 
 const DEFAULT_ZONES = ["Scalp","Face","Neck","Chest","Back","Abdomen","Arms","Hands","Legs","Feet","Full body"];
 
-// Erythema grading and the increment rule each grade triggers.
-const ERY = [
-  { label:"None",                              action:"up",   cls:"e0" },
-  { label:"Faint pink, fades <24h",            action:"up",   cls:"e1" },
-  { label:"Defined erythema, no symptoms",     action:"hold", cls:"e2" },
-  { label:"Erythema + tenderness / burning",   action:"down",  cls:"e3" },
-  { label:"Blistering / pain",                 action:"stop", cls:"e4" }
+// Skin-response grades and the dose rule each one triggers.
+// Follows the published UVB increment protocol (DermNet NZ): the response is read before
+// the next treatment, and drives that treatment's dose.
+const RESPONSE = [
+  { short:"None",      label:"No erythema",
+    detail:"Skin looks normal",                            action:"up" },
+  { short:"Pink",      label:"Asymptomatic pink erythema",
+    detail:"Visible pink, no discomfort",                  action:"hold" },
+  { short:"Red",       label:"Symptomatic red erythema, now resolved",
+    detail:"Was sore or stinging, but has settled",        action:"down10" },
+  { short:"Tender",    label:"Persistent erythema with tenderness",
+    detail:"Still red and tender right now",               action:"skip" },
+  { short:"Severe",    label:"Severe pain or blistering",
+    detail:"Blistering, peeling, or significant pain",     action:"withhold" }
 ];
-const STEP_DOWN = 0.25; // grade 3 → reduce dose by 25%
+const DOWN_10 = 0.10;    // grade 2 → reduce 10%
+const DOWN_25 = 0.25;    // grade 4 → reduce 25% when cleared to resume
+
+// Erythema begins 2-6h after exposure, peaks 12-18h, fades over ~48h.
+const ASSESS_EARLY_H = 12;   // before this, a reading is likely to under-read
+const ASSESS_LATE_H  = 48;   // after this, erythema may have faded entirely
 
 /* ============================ state ============================ */
 
 const blank = () => ({
-  schema: 1,
+  schema: 2,
   settings: { irradiance: 8, stepPercent: 15, zones: DEFAULT_ZONES.slice() },
   sessions: []
 });
 
 let state = blank();
-const ui = { metric:"dose", range:90, editingId:null, draftZones:[], pendingImport:null };
+const ui = { metric:"dose", range:90, zoneFilter:"", editingId:null, draftZones:[],
+             pendingImport:null, respId:null, respGrade:null };
 
 function load(){
   let raw = null;
@@ -498,7 +608,7 @@ function sanitize(raw){
     : DEFAULT_ZONES.slice();
 
   const out = {
-    schema: 1,
+    schema: 2,
     settings: {
       irradiance: Math.max(0, num(s.irradiance, 8)),
       stepPercent: Math.min(100, Math.max(0, num(s.stepPercent, 15))),
@@ -532,9 +642,6 @@ function normalize(r){
   let dose = num(r.doseMjcm2, NaN);
   if(!Number.isFinite(dose) || dose < 0) dose = irr * seconds;
 
-  let ery = Math.round(num(r.erythema, 0));
-  if(!(ery >= 0 && ery <= 4)) ery = 0;
-
   return {
     id: typeof r.id === "string" && r.id ? r.id : newId(),
     datetime: dt,
@@ -544,9 +651,28 @@ function normalize(r){
     doseMjcm2: overridden ? dose : irr * seconds,
     doseOverridden: overridden,
     zones: Array.isArray(r.zones) ? r.zones.filter(z => typeof z === "string" && z.trim()).map(z => z.trim()) : [],
-    erythema: ery,
+    response: normalizeResponse(r, dt),
     notes: typeof r.notes === "string" ? r.notes : ""
   };
+}
+
+// null means "not assessed yet" — a real state, distinct from grade 0.
+// Schema 1 stored a bare `erythema` graded at logging time; carry it over, timestamped to
+// the session itself so the UI can show how early it was read.
+function normalizeResponse(r, sessionDt){
+  const src = r.response && typeof r.response === "object" ? r.response
+            : (r.erythema !== undefined && r.erythema !== null ? { grade:r.erythema, observedAt:sessionDt } : null);
+  if(!src) return null;
+
+  let g = Math.round(num(src.grade, NaN));
+  if(!(g >= 0 && g <= 4)) return null;
+
+  let at = typeof src.observedAt === "string" && Number.isFinite(Date.parse(src.observedAt))
+    ? src.observedAt : sessionDt;
+  // an observation cannot predate the session it describes
+  if(Date.parse(at) < Date.parse(sessionDt)) at = sessionDt;
+
+  return { grade:g, observedAt:at, note: typeof src.note === "string" ? src.note : "" };
 }
 
 function newId(){
@@ -605,47 +731,130 @@ function esc(s){
 
 /* ============================ suggestion engine ============================ */
 
+// Each body area runs its own dose ladder: the previous treatment of THIS area is what
+// governs its next dose, regardless of what other areas were doing in between.
+function lastForZone(zone, excludeId){
+  return sorted().find(r => r.id !== excludeId && r.zones.includes(zone)) || null;
+}
+function lastOverall(excludeId){
+  return sorted().find(r => r.id !== excludeId) || null;
+}
+
+// The dose implied by one prior session, with no reference to any other.
+function ruleFrom(last){
+  if(!last) return { kind:"none", last:null, dose:null };
+  if(!last.response) return { kind:"pending", last, dose:null };
+
+  const rule = RESPONSE[last.response.grade];
+  const step = state.settings.stepPercent;
+  let dose;
+  if(rule.action === "up")          dose = last.doseMjcm2 * (1 + step/100);
+  else if(rule.action === "hold")   dose = last.doseMjcm2;
+  else if(rule.action === "down10") dose = last.doseMjcm2 * (1 - DOWN_10);
+  else if(rule.action === "skip")   dose = null;
+  else                              dose = last.doseMjcm2 * (1 - DOWN_25);
+  return { kind: rule.action, last, dose, rule };
+}
+
+// How strongly an outcome constrains a combined exposure. Highest rank governs.
+const RANK = { up:0, hold:1, down10:2, none:3, withhold:4, skip:5, pending:6 };
+
+function phrase(p, scoped){
+  const who = scoped && p.zone ? p.zone + ": " : "";
+  if(p.kind === "none") return who + "no previous session — start at your prescribed dose.";
+  if(p.kind === "pending")
+    return who + "last session (" + fmtDate(p.last.datetime) + ") not assessed yet.";
+  const read = "read as “" + p.rule.label.toLowerCase() + "”";
+  if(p.kind === "up")      return who + read + " → step up " + fmtNum(state.settings.stepPercent) + "%.";
+  if(p.kind === "hold")    return who + read + " → hold at the same dose.";
+  if(p.kind === "down10")  return who + read + " → reduce " + (DOWN_10*100) + "%.";
+  if(p.kind === "skip")    return who + read + " → skip this treatment. Reassess once the tenderness has settled.";
+  return who + read + " → withhold until it heals, then resume " + (DOWN_25*100) + "% lower. Contact your clinician.";
+}
+
+// Suggestion for the areas currently selected in the form. With none selected there is no
+// area to scope to, so it falls back to the log as a whole.
 function suggest(){
-  const last = sorted()[0];
-  if(!last){
-    return { kind:"none", reason:"Log your first session to start tracking. Use the starting dose your prescriber gave you." };
+  const ex = ui.editingId;
+  const zones = ui.draftZones.slice();
+  const irr = state.settings.irradiance;
+  const scoped = zones.length > 0;
+
+  const parts = scoped
+    ? zones.map(z => Object.assign({ zone:z }, ruleFrom(lastForZone(z, ex))))
+    : [Object.assign({ zone:null }, ruleFrom(lastOverall(ex)))];
+
+  if(!scoped && parts[0].kind === "none"){
+    return { kind:"none", parts, scoped, irr, dose:null, seconds:null,
+      reason:"Log your first session to start tracking. Use the starting dose your prescriber gave you." };
   }
 
-  const rule = ERY[last.erythema];
-  const step = state.settings.stepPercent;
-  const irr = state.settings.irradiance;
-  let dose, reason, kind = rule.action;
+  // A single exposure covering several areas is bound by the most constrained of them,
+  // and by the lowest dose any of them allows.
+  const gov = parts.reduce((a,b) => RANK[b.kind] > RANK[a.kind] ? b : a);
+  const doses = parts.map(p => p.dose).filter(d => d !== null && Number.isFinite(d));
+  const dose = gov.dose === null ? null : (doses.length ? Math.min.apply(null, doses) : null);
 
-  if(rule.action === "up"){
-    dose = last.doseMjcm2 * (1 + step/100);
-    reason = "Grade " + last.erythema + " (" + rule.label.toLowerCase() + ") last session → step up " + fmtNum(step) + "%.";
-  } else if(rule.action === "hold"){
-    dose = last.doseMjcm2;
-    reason = "Grade 2 last session → holding at the same dose until the erythema settles.";
-  } else if(rule.action === "down"){
-    dose = last.doseMjcm2 * (1 - STEP_DOWN);
-    reason = "Grade 3 last session → reducing " + (STEP_DOWN*100) + "%. Wait until the burn has fully resolved.";
-  } else {
-    dose = null;
-    reason = "Grade 4 last session. Suspend treatment and contact your clinician before dosing again.";
+  let reason = phrase(gov, scoped);
+  const disagree = parts.some(p => p.kind !== gov.kind);
+  if(disagree){
+    reason = "Areas differ — going with the most cautious. " + reason +
+             " Treat the other areas in their own session to keep their ladders separate.";
+  }
+
+  // Flag a reading taken before erythema has had time to develop.
+  const hrs = gov.last ? hoursAfter(gov.last) : null;
+  if(hrs !== null && hrs < ASSESS_EARLY_H){
+    reason += " Note: read only " + fmtHours(hrs) + " after exposure, before erythema peaks — it may under-read.";
   }
 
   const seconds = (dose !== null && irr > 0) ? dose / irr : null;
   if(dose !== null && irr <= 0){
     reason += " Set an irradiance in Settings to convert this into an exposure time.";
   }
-  return { kind, last, dose, seconds, reason, irr };
+  return { kind: gov.kind, last: gov.last, parts, scoped, gov, dose, seconds, reason, irr };
+}
+
+// Every area with treatment history, each with its own next-dose recommendation.
+function areaLadders(excludeId){
+  const u = zoneUniverse();
+  return u.inSettings.concat(u.orphaned)
+    .map(z => ({ zone:z, last:lastForZone(z, excludeId) }))
+    .filter(x => x.last)
+    .map(x => Object.assign({ zone:x.zone }, ruleFrom(x.last)));
+}
+
+// Hours between a session and its assessment, or null if unassessed.
+function hoursAfter(r){
+  if(!r.response) return null;
+  return (Date.parse(r.response.observedAt) - ts(r)) / 3600000;
+}
+
+function fmtHours(h){
+  if(h < 1) return Math.round(h*60) + "min";
+  if(h < 48) return fmtNum(h, h < 10 ? 1 : 0) + "h";
+  return fmtNum(h/24, 1) + "d";
+}
+
+// Where an unassessed session sits relative to the erythema window.
+function assessState(r){
+  const h = (Date.now() - ts(r)) / 3600000;
+  if(h < 0) return { cls:"early", h, text:"scheduled" };
+  if(h < ASSESS_EARLY_H) return { cls:"early", h, text:"too early · check at " + ASSESS_EARLY_H + "h" };
+  if(h <= ASSESS_LATE_H) return { cls:"ready", h, text:"ready · " + fmtHours(h) + " after" };
+  return { cls:"late", h, text:"overdue · " + fmtHours(h) + " after" };
 }
 
 /* ============================ render ============================ */
 
 function render(){
   renderStats();
+  renderPending();
   renderNext();
   renderZoneChips();
+  renderZoneFilter();
   renderChart();
   renderHistory();
-  $("eryHint").textContent = eryHintFor(+$("f-ery").value);
 }
 
 function renderStats(){
@@ -654,14 +863,22 @@ function renderStats(){
   const last = all[0];
   const recent = all.slice(0,5);
   const avg = recent.length ? recent.reduce((a,r)=>a+r.doseMjcm2,0) / recent.length : NaN;
-  const gap = last ? Math.floor((Date.now() - ts(last)) / DAY) : null;
+  // a future-dated entry is legal (the date field allows it) and must not render as "-1d"
+  const elapsed = last ? Date.now() - ts(last) : null;
+  const gap = last ? Math.floor(elapsed / DAY) : null;
+  let lastVal = "—", lastUnit = "";
+  if(last){
+    if(elapsed < 0)      lastVal = "Scheduled";
+    else if(gap === 0)   lastVal = "Today";
+    else if(gap === 1)   lastVal = "Yesterday";
+    else               { lastVal = gap + "d"; lastUnit = "ago"; }
+  }
 
   const tiles = [
     ["Sessions", String(all.length), ""],
     ["Cumulative dose", fmtDose(total).split(" ")[0], fmtDose(total).split(" ")[1] || ""],
     ["Avg last 5", all.length ? fmtDose(avg).split(" ")[0] : "—", all.length ? (fmtDose(avg).split(" ")[1]||"") : ""],
-    ["Last session", last ? (gap === 0 ? "Today" : gap === 1 ? "Yesterday" : gap + "d") : "—",
-      last ? (gap > 1 ? "ago" : "") : ""]
+    ["Last session", lastVal, lastUnit]
   ];
 
   $("stats").innerHTML = tiles.map(([k,v,u]) =>
@@ -670,12 +887,16 @@ function renderStats(){
   ).join("");
 }
 
+// Outcome kind → the accent colour band used on the card and reason strip.
+const TONE = { up:"", hold:"hold", down10:"down", skip:"stop", withhold:"stop", pending:"hold", none:"none" };
+
 function renderNext(){
   const s = suggest();
-  const card = $("nextCard");
-  card.className = "card next" + (s.kind === "none" || s.kind === "up" ? "" : " " + s.kind);
+  const tone = TONE[s.kind] || "";
+  $("nextCard").className = "card next" + (tone && tone !== "none" ? " " + tone : "");
 
-  if(s.kind === "none"){
+  // nothing logged at all, and no area selected to scope to
+  if(s.kind === "none" && !s.scoped){
     $("lastVal").textContent = "—";
     $("lastMeta").textContent = "No sessions logged yet";
     $("nextVal").textContent = "—";
@@ -683,36 +904,110 @@ function renderNext(){
     $("reason").className = "reason none";
     $("reason").textContent = s.reason;
     $("btnUseSuggestion").disabled = true;
+    renderAreaBreak(s);
     return;
   }
 
   const L = s.last;
-  $("lastVal").innerHTML = esc(fmtDur(L.seconds)) + ' <small>' + esc(fmtDose(L.doseMjcm2)) + '</small>';
-  $("lastMeta").textContent = fmtDate(L.datetime) + " · grade " + L.erythema;
+  if(!L){
+    // scoped to an area with no history of its own
+    $("lastVal").textContent = "—";
+    $("lastMeta").textContent = "No previous session for this area";
+  } else {
+    $("lastVal").innerHTML = esc(fmtDur(L.seconds)) + ' <small>' + esc(fmtDose(L.doseMjcm2)) + '</small>';
+    $("lastMeta").textContent = fmtDate(L.datetime) + " · " +
+      (L.response ? RESPONSE[L.response.grade].short.toLowerCase() + " at " + fmtHours(hoursAfter(L))
+                  : "not assessed");
+  }
 
-  if(s.dose === null){
-    $("nextVal").textContent = "Hold";
-    $("nextMeta").textContent = "Treatment suspended";
+  if(s.kind === "none"){
+    $("nextVal").textContent = "—";
+    $("nextMeta").textContent = "Start at your prescribed dose";
+    $("btnUseSuggestion").disabled = true;
+  } else if(s.kind === "pending"){
+    $("nextVal").textContent = "—";
+    $("nextMeta").textContent = "Awaiting skin check";
+    $("btnUseSuggestion").disabled = true;
+  } else if(s.dose === null){
+    $("nextVal").textContent = "Skip";
+    $("nextMeta").textContent = "No treatment this session";
     $("btnUseSuggestion").disabled = true;
   } else {
     $("nextVal").innerHTML = (s.seconds !== null ? esc(fmtDur(s.seconds)) : "—") +
       ' <small>' + esc(fmtDose(s.dose)) + '</small>';
-    const delta = L.doseMjcm2 > 0 ? (s.dose - L.doseMjcm2) / L.doseMjcm2 * 100 : 0;
-    $("nextMeta").textContent = (Math.abs(delta) < 0.05 ? "no change" :
-      (delta > 0 ? "+" : "") + fmtNum(delta,1) + "% vs last") + " · at " + fmtNum(s.irr) + " mW/cm²";
+    const base = s.gov && s.gov.last ? s.gov.last.doseMjcm2 : (L ? L.doseMjcm2 : 0);
+    const delta = base > 0 ? (s.dose - base) / base * 100 : 0;
+    const change = Math.abs(delta) < 0.05 ? "no change"
+                 : (delta > 0 ? "+" : "") + fmtNum(delta,1) + "% vs last";
+    $("nextMeta").textContent = (s.kind === "withhold" ? "on resuming · " : "") +
+      change + " · at " + fmtNum(s.irr) + " mW/cm²";
     $("btnUseSuggestion").disabled = s.seconds === null;
   }
 
-  $("reason").className = "reason " + s.kind;
+  $("reason").className = "reason " + tone;
   $("reason").textContent = s.reason;
+  renderAreaBreak(s);
 }
 
-function eryHintFor(g){
-  const a = ERY[g].action;
-  if(a === "up")   return "Next session steps up by " + fmtNum(state.settings.stepPercent) + "%.";
-  if(a === "hold") return "Next session holds at the same dose.";
-  if(a === "down") return "Next session drops " + (STEP_DOWN*100) + "%.";
-  return "Treatment suspended — contact your clinician.";
+// Scope label in the card header — what the number on screen actually applies to.
+function scopeLabel(s){
+  if(!s.scoped) return state.sessions.length ? "· all sessions" : "";
+  const z = s.parts.map(p => p.zone);
+  return z.length === 1 ? "· " + z[0] : "· " + z.length + " areas, most cautious";
+}
+
+// With areas selected, break down the selection. With none, show every area's ladder so the
+// state of an area you are not currently treating is still visible.
+function renderAreaBreak(s){
+  const rows = s.scoped ? s.parts : areaLadders(ui.editingId);
+  $("nextScope").textContent = scopeLabel(s);
+
+  if(!rows.length || (s.scoped && rows.length < 2 && !state.sessions.length)){
+    $("areaWrap").style.display = "none";
+    return;
+  }
+  if(!s.scoped && rows.length === 0){ $("areaWrap").style.display = "none"; return; }
+
+  $("areaWrap").style.display = "";
+  $("areasHd").textContent = s.scoped ? "Selected areas" : "By area";
+  const irr = state.settings.irradiance;
+
+  $("areaBreak").innerHTML = rows.map(p => {
+    let val, cls = "sug";
+    if(p.kind === "none")          { val = "start dose"; cls += " muted"; }
+    else if(p.kind === "pending")  { val = "awaiting check"; cls += " muted"; }
+    else if(p.kind === "skip")     { val = "skip"; cls += " muted"; }
+    else {
+      const secs = irr > 0 ? p.dose / irr : null;
+      val = (secs !== null ? fmtDur(secs) + " · " : "") + fmtDose(p.dose);
+      if(p.kind === "withhold") val += " on resuming";
+    }
+    const chip = p.last && p.last.response
+      ? '<span class="pill g'+p.last.response.grade+'">'+esc(RESPONSE[p.last.response.grade].short)+'</span>'
+      : '<span class="pill gp">'+(p.last ? "pending" : "none")+'</span>';
+    const governs = s.scoped && rows.length > 1 && p === s.gov;
+    return '<div class="area-row'+(governs ? ' gov' : '')+'">'+
+      '<span class="nm">'+esc(p.zone)+'</span>' + chip +
+      '<span class="'+cls+'">'+esc(val)+'</span></div>';
+  }).join("");
+}
+
+function renderPending(){
+  const rows = sorted().filter(r => !r.response);
+  const card = $("pendCard");
+  if(!rows.length){ card.style.display = "none"; return; }
+  card.style.display = "";
+  $("pendCount").textContent = rows.length + " session" + (rows.length === 1 ? "" : "s");
+  $("pendList").innerHTML = rows.map(r => {
+    const st = assessState(r);
+    return '<div class="pend-row">' +
+      '<div class="who"><div class="when">' + esc(fmtDate(r.datetime)) + '</div>' +
+      '<div class="det">' + esc(fmtDur(r.seconds)) + ' · ' + esc(fmtDose(r.doseMjcm2)) +
+      (r.zones.length ? ' · ' + esc(r.zones.join(", ")) : '') + '</div></div>' +
+      '<span class="due ' + st.cls + '">' + esc(st.text) + '</span>' +
+      '<button class="sm primary" data-assess="' + esc(r.id) + '">Assess</button>' +
+      '</div>';
+  }).join("");
 }
 
 function renderZoneChips(){
@@ -726,23 +1021,59 @@ function renderZoneChips(){
 
 /* ---------- chart ---------- */
 
-function eryColor(g){
-  if(g >= 4) return "var(--danger)";
-  if(g >= 2) return "var(--warn)";
-  return "var(--ok)";
+// Every area the filter can offer: the settings vocabulary, plus any area still present in
+// history after being removed from settings — dropping those would strand their sessions.
+function zoneUniverse(){
+  const inSettings = state.settings.zones.slice();
+  const orphaned = [];
+  for(const r of state.sessions)
+    for(const z of r.zones)
+      if(!inSettings.includes(z) && !orphaned.includes(z)) orphaned.push(z);
+  orphaned.sort();
+  return { inSettings, orphaned };
 }
+
+function renderZoneFilter(){
+  const { inSettings, orphaned } = zoneUniverse();
+  // a filter pointing at an area that no longer exists anywhere falls back to "All"
+  if(ui.zoneFilter && !inSettings.includes(ui.zoneFilter) && !orphaned.includes(ui.zoneFilter)){
+    ui.zoneFilter = "";
+  }
+  const opt = z => '<option value="'+esc(z)+'">'+esc(z)+'</option>';
+  let html = '<option value="">All areas</option>' + inSettings.map(opt).join("");
+  if(orphaned.length){
+    html += '<optgroup label="No longer in settings">' + orphaned.map(opt).join("") + '</optgroup>';
+  }
+  const sel = $("selZone");
+  sel.innerHTML = html;
+  sel.value = ui.zoneFilter;
+}
+
+const respColor = r => r.response ? "var(--r" + r.response.grade + ")" : "var(--pend)";
 
 function renderChart(){
   const box = $("chartBox");
-  let rows = state.sessions.slice().sort((a,b) => ts(a) - ts(b));
-  if(ui.range) rows = rows.filter(r => ts(r) >= Date.now() - ui.range * DAY);
+  const cutoff = ui.range ? Date.now() - ui.range * DAY : -Infinity;
+  const inRange = state.sessions.filter(r => ts(r) >= cutoff);
+  const rows = inRange
+    .filter(r => !ui.zoneFilter || r.zones.includes(ui.zoneFilter))
+    .sort((a,b) => ts(a) - ts(b));
 
-  if(!rows.length){
-    box.innerHTML = '<div class="empty">No sessions in this range yet.</div>';
+  const n = rows.length, plural = c => c + (c === 1 ? " session" : " sessions");
+  $("chartSub").textContent = !state.sessions.length ? ""
+    : ui.zoneFilter ? plural(n) + " of " + inRange.length + " in range"
+    : plural(n) + " in range";
+
+  if(!n){
+    box.innerHTML = '<div class="empty">' + (ui.zoneFilter
+      ? "No sessions treating " + esc(ui.zoneFilter) + " in this range."
+      : "No sessions in this range yet.") + '</div>';
     return;
   }
 
-  const W = 800, H = 300, PL = 62, PR = 14, PT = 14, PB = 30;
+  // PB reserves room for the response ribbon and the date labels beneath the plot.
+  const W = 800, H = 340, PL = 62, PR = 14, PT = 14, PB = 62;
+  const RIB_Y = H - PB + 14, RIB_H = 16;
   const iw = W - PL - PR, ih = H - PT - PB;
   const val = r => ui.metric === "dose" ? r.doseMjcm2 : r.seconds;
 
@@ -757,7 +1088,8 @@ function renderChart(){
   const y = v => PT + ih - (v / yMax) * ih;
 
   let svg = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+
-            (ui.metric === "dose" ? "Dose" : "Exposure time")+' over time">';
+            (ui.metric === "dose" ? "Dose" : "Exposure time")+' over time'+
+            (ui.zoneFilter ? ' for '+esc(ui.zoneFilter) : '')+'">';
 
   // y grid + labels
   for(let i = 0; i <= 4; i++){
@@ -786,13 +1118,37 @@ function renderChart(){
     svg += '<path class="line" d="'+path+'"/>';
   }
 
-  // points
+  // tooltip text shared by the point and its ribbon cell
+  const tipFor = r => {
+    const resp = r.response
+      ? RESPONSE[r.response.grade].label + " (read " + fmtHours(hoursAfter(r)) + " after)"
+      : "Not assessed yet";
+    return fmtDate(r.datetime) + " — " + fmtDur(r.seconds) + " · " + fmtDose(r.doseMjcm2) +
+           (r.zones.length ? " · " + r.zones.join(", ") : "") + "\n" + resp +
+           (r.response && r.response.note ? " — " + r.response.note : "");
+  };
+
+  // points, coloured by response; unassessed sessions read as hollow
   rows.forEach((r,i) => {
-    const tip = fmtDate(r.datetime) + " — " + fmtDur(r.seconds) + " · " + fmtDose(r.doseMjcm2) +
-                " · grade " + r.erythema + (r.zones.length ? " · " + r.zones.join(", ") : "");
-    svg += '<circle cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+(r.erythema >= 2 ? 5 : 3.5)+
-           '" fill="'+eryColor(r.erythema)+'" stroke="var(--card)" stroke-width="1.5">'+
-           '<title>'+esc(tip)+'</title></circle>';
+    const g = r.response ? r.response.grade : null;
+    const rad = g !== null && g >= 2 ? 5 : 3.5;
+    svg += '<circle cx="'+pts[i][0].toFixed(1)+'" cy="'+pts[i][1].toFixed(1)+'" r="'+rad+
+           '" fill="'+(g === null ? "var(--card)" : respColor(r))+
+           '" stroke="'+(g === null ? "var(--pend)" : "var(--card)")+'" stroke-width="1.5">'+
+           '<title>'+esc(tipFor(r))+'</title></circle>';
+  });
+
+  // response ribbon: one cell per session on the same x-axis
+  const gap = rows.length > 1 ? iw / (rows.length - 1) : iw;
+  const cw = Math.max(5, Math.min(20, gap * 0.62));
+  svg += '<text class="axis-t" x="'+(PL-8)+'" y="'+(RIB_Y+12)+'" text-anchor="end">skin</text>';
+  rows.forEach((r,i) => {
+    const cx = pts[i][0], assessed = !!r.response;
+    svg += '<rect x="'+(cx - cw/2).toFixed(1)+'" y="'+RIB_Y+'" width="'+cw.toFixed(1)+'" height="'+RIB_H+
+           '" rx="3" fill="'+(assessed ? respColor(r) : "none")+
+           '" stroke="'+(assessed ? "none" : "var(--pend)")+'" stroke-width="1"'+
+           (assessed ? '' : ' stroke-dasharray="2 2"')+'>'+
+           '<title>'+esc(tipFor(r))+'</title></rect>';
   });
 
   svg += "</svg>";
@@ -809,14 +1165,19 @@ function renderHistory(){
     return;
   }
   $("histBody").innerHTML = rows.map(r => {
-    const e = ERY[r.erythema];
+    const cell = r.response
+      ? '<button class="pill g'+r.response.grade+'" data-assess="'+esc(r.id)+'" title="'+
+          esc(RESPONSE[r.response.grade].label)+' — click to change">'+
+          esc(RESPONSE[r.response.grade].short)+'</button>'+
+        '<span class="obs">'+esc(fmtHours(hoursAfter(r)))+'</span>'
+      : '<button class="sm ghost" data-assess="'+esc(r.id)+'">Assess</button>';
     return '<tr'+(r.id === ui.editingId ? ' class="editing"' : '')+'>'+
       '<td class="num">'+esc(fmtDate(r.datetime))+'</td>'+
       '<td class="num">'+esc(fmtDur(r.seconds))+'</td>'+
       '<td class="num">'+esc(fmtDose(r.doseMjcm2))+(r.doseOverridden ? ' <span title="Manually entered" style="color:var(--faint)">✎</span>' : '')+'</td>'+
       '<td class="num">'+esc(fmtNum(r.irradianceUsed))+'</td>'+
       '<td><span class="zones">'+(r.zones.length ? esc(r.zones.join(", ")) : "—")+'</span></td>'+
-      '<td><span class="pill '+e.cls+'" title="'+esc(e.label)+'">'+r.erythema+'</span></td>'+
+      '<td>'+cell+'</td>'+
       '<td><div class="note">'+(r.notes ? esc(r.notes) : "—")+'</div></td>'+
       '<td class="act">'+
         '<button class="sm ghost" data-edit="'+esc(r.id)+'">Edit</button> '+
@@ -847,7 +1208,6 @@ function resetForm(){
   $("f-dt").value = toLocalInput(new Date());
   $("f-unit").value = "s";
   $("f-irr").value = fmtNum(state.settings.irradiance);
-  $("f-ery").value = "0";
   $("f-override").checked = false;
   $("f-dose").readOnly = true;
   $("formTitle").textContent = "Log a session";
@@ -856,7 +1216,6 @@ function resetForm(){
   $("editBadge").style.display = "none";
   recomputeDose();
   renderZoneChips();
-  $("eryHint").textContent = eryHintFor(0);
 }
 
 function loadIntoForm(r){
@@ -870,7 +1229,6 @@ function loadIntoForm(r){
   $("f-override").checked = r.doseOverridden;
   $("f-dose").readOnly = !r.doseOverridden;
   $("f-dose").value = fmtNum(r.doseMjcm2, 1);
-  $("f-ery").value = String(r.erythema);
   $("f-notes").value = r.notes;
   $("formTitle").textContent = "Edit session";
   $("btnSave").textContent = "Update session";
@@ -878,8 +1236,85 @@ function loadIntoForm(r){
   $("editBadge").style.display = "";
   $("editBadge").textContent = "Editing " + fmtDate(r.datetime);
   renderZoneChips();
-  $("eryHint").textContent = eryHintFor(r.erythema);
   $("formTitle").scrollIntoView({ behavior:"smooth", block:"center" });
+}
+
+/* ============================ skin response ============================ */
+
+function openResponse(id){
+  const r = state.sessions.find(x => x.id === id);
+  if(!r) return;
+  ui.respId = id;
+  ui.respGrade = r.response ? r.response.grade : null;
+
+  $("respFor").textContent = "Session on " + fmtDate(r.datetime) +
+    " — " + fmtDur(r.seconds) + " · " + fmtDose(r.doseMjcm2);
+  $("r-when").value = toLocalInput(new Date(r.response ? r.response.observedAt : Date.now()));
+  $("r-note").value = r.response ? r.response.note : "";
+  $("btnRespClear").style.display = r.response ? "" : "none";
+  $("respTitle").textContent = r.response ? "Update skin response" : "Record skin response";
+
+  renderGrades();
+  renderRespGap();
+  $("respOverlay").classList.add("on");
+}
+
+function renderGrades(){
+  $("respGrades").innerHTML = RESPONSE.map((g,i) =>
+    '<button type="button" class="grade-opt" data-grade="'+i+'" aria-pressed="'+(ui.respGrade === i)+'">'+
+      '<span class="dot" style="background:var(--r'+i+')"></span>'+
+      '<span class="txt"><b>'+esc(g.label)+'</b><span>'+esc(g.detail)+'</span></span>'+
+    '</button>'
+  ).join("");
+}
+
+// Show how long after the session the reading was taken, and warn outside the useful window.
+function renderRespGap(){
+  const r = state.sessions.find(x => x.id === ui.respId);
+  const el = $("respGap");
+  if(!r || !$("r-when").value){ el.textContent = ""; return; }
+  const h = (Date.parse($("r-when").value) - ts(r)) / 3600000;
+  if(!Number.isFinite(h)){ el.textContent = ""; return; }
+  if(h < 0){
+    el.className = "obs-line warn";
+    el.textContent = "That is before the session itself.";
+  } else if(h < ASSESS_EARLY_H){
+    el.className = "obs-line warn";
+    el.textContent = fmtHours(h) + " after the session — erythema peaks at 12–18h, so this may under-read.";
+  } else if(h > ASSESS_LATE_H){
+    el.className = "obs-line warn";
+    el.textContent = fmtHours(h) + " after the session — erythema usually fades by 48h.";
+  } else {
+    el.className = "obs-line";
+    el.textContent = fmtHours(h) + " after the session — within the useful window.";
+  }
+}
+
+function saveResponse(){
+  const r = state.sessions.find(x => x.id === ui.respId);
+  if(!r) return;
+  if(ui.respGrade === null){ alert("Choose what the skin looks like."); return; }
+  const w = $("r-when").value;
+  if(!w || isNaN(Date.parse(w))){ alert("Enter a valid observation time."); return; }
+  if(Date.parse(w) < ts(r)){ alert("The observation cannot be before the session."); return; }
+
+  r.response = { grade: ui.respGrade, observedAt: new Date(w).toISOString(), note: $("r-note").value.trim() };
+  closeResponse();
+  save(); render();
+}
+
+function clearResponse(){
+  const r = state.sessions.find(x => x.id === ui.respId);
+  if(!r || !r.response) return;
+  if(!confirm("Remove the recorded skin response for this session?\n\nIt will go back to awaiting a check.")) return;
+  r.response = null;
+  closeResponse();
+  save(); render();
+}
+
+function closeResponse(){
+  ui.respId = null; ui.respGrade = null;
+  $("respOverlay").classList.remove("on");
 }
 
 /* ============================ export / import ============================ */
@@ -909,12 +1344,17 @@ function csvCell(v){
 
 function exportCsv(){
   const head = ["id","datetime","exposure_seconds","irradiance_mw_cm2","dose_mj_cm2",
-                "dose_overridden","zones","erythema_grade","erythema_label","notes"];
+                "dose_overridden","zones","response_grade","response_label",
+                "response_observed_at","response_hours_after","response_note","notes"];
   const lines = [head.join(",")];
   for(const r of sorted()){
+    const p = r.response;
     lines.push([
       r.id, r.datetime, r.seconds, r.irradianceUsed, Math.round(r.doseMjcm2*100)/100,
-      r.doseOverridden, r.zones.join("; "), r.erythema, ERY[r.erythema].label, r.notes
+      r.doseOverridden, r.zones.join("; "),
+      p ? p.grade : "", p ? RESPONSE[p.grade].label : "not assessed",
+      p ? p.observedAt : "", p ? Math.round(hoursAfter(r)*10)/10 : "", p ? p.note : "",
+      r.notes
     ].map(csvCell).join(","));
   }
   download("uvb-tracker-"+stamp()+".csv", "text/csv", lines.join("\r\n"));
@@ -996,7 +1436,21 @@ function wire(){
     if(!e.target.checked) recomputeDose(); else $("f-dose").focus();
   });
 
-  $("f-ery").addEventListener("change", e => { $("eryHint").textContent = eryHintFor(+e.target.value); });
+  // skin response modal
+  $("pendList").addEventListener("click", e => {
+    const b = e.target.closest("[data-assess]");
+    if(b) openResponse(b.dataset.assess);
+  });
+  $("respGrades").addEventListener("click", e => {
+    const b = e.target.closest("[data-grade]"); if(!b) return;
+    ui.respGrade = +b.dataset.grade;
+    renderGrades();
+  });
+  $("r-when").addEventListener("input", renderRespGap);
+  $("r-when").addEventListener("change", renderRespGap);
+  $("btnRespSave").addEventListener("click", saveResponse);
+  $("btnRespClear").addEventListener("click", clearResponse);
+  $("btnRespCancel").addEventListener("click", closeResponse);
 
   $("zoneChips").addEventListener("click", e => {
     const b = e.target.closest("[data-zone]");
@@ -1005,6 +1459,7 @@ function wire(){
     const i = ui.draftZones.indexOf(z);
     if(i >= 0) ui.draftZones.splice(i,1); else ui.draftZones.push(z);
     renderZoneChips();
+    renderNext();   // the suggestion is scoped to whatever is selected
   });
 
   $("btnNow").addEventListener("click", () => { $("f-dt").value = toLocalInput(new Date()); });
@@ -1021,6 +1476,7 @@ function wire(){
     const overridden = $("f-override").checked;
     const dose = overridden ? Math.max(0, num($("f-dose").value, 0)) : secs * irr;
 
+    const prior = ui.editingId ? state.sessions.find(r => r.id === ui.editingId) : null;
     const rec = {
       id: ui.editingId || newId(),
       datetime: new Date(dtv).toISOString(),
@@ -1030,7 +1486,8 @@ function wire(){
       doseMjcm2: dose,
       doseOverridden: overridden,
       zones: ui.draftZones.slice(),
-      erythema: +$("f-ery").value,
+      // the form edits session facts only; an existing response is carried through untouched
+      response: prior ? prior.response : null,
       notes: $("f-notes").value.trim()
     };
 
@@ -1046,18 +1503,26 @@ function wire(){
   // suggestion → form
   $("btnUseSuggestion").addEventListener("click", () => {
     const s = suggest();
-    if(s.kind === "none" || s.seconds === null) return;
+    if(s.seconds === null) return;
+    // the selection drove this suggestion — resetForm() would clear it, so carry it over
+    const keep = ui.draftZones.slice();
     resetForm();
+    ui.draftZones = keep;
+    renderZoneChips();
     // 4dp on the minutes value so the recomputed dose still matches the suggested one
     if(s.seconds >= 60){ $("f-unit").value = "m"; $("f-time").value = fmtNum(s.seconds/60, 4); }
     else { $("f-unit").value = "s"; $("f-time").value = fmtNum(s.seconds, 1); }
     $("f-irr").value = fmtNum(s.irr);
     recomputeDose();
+    renderNext();
     $("f-time").focus();
   });
 
   // history actions
   $("histBody").addEventListener("click", e => {
+    const as = e.target.closest("[data-assess]");
+    if(as){ openResponse(as.dataset.assess); return; }
+
     const ed = e.target.closest("[data-edit]");
     if(ed){
       const r = state.sessions.find(x => x.id === ed.dataset.edit);
@@ -1089,6 +1554,7 @@ function wire(){
     Array.from($("segRange").children).forEach(c => c.setAttribute("aria-pressed", String(c === b)));
     renderChart();
   });
+  $("selZone").addEventListener("change", e => { ui.zoneFilter = e.target.value; renderChart(); });
 
   // backup
   $("btnExportJson").addEventListener("click", exportJson);
@@ -1123,13 +1589,13 @@ function wire(){
     if(!v) return;
     if(!state.settings.zones.some(z => z.toLowerCase() === v.toLowerCase())) state.settings.zones.push(v);
     $("s-newzone").value = "";
-    save(); renderSettingsZones(); renderZoneChips();
+    save(); renderSettingsZones(); renderZoneChips(); renderZoneFilter(); renderChart();
   }
 
   $("setZones").addEventListener("click", e => {
     const x = e.target.closest("[data-rmzone]"); if(!x) return;
     state.settings.zones = state.settings.zones.filter(z => z !== x.dataset.rmzone);
-    save(); renderSettingsZones(); renderZoneChips();
+    save(); renderSettingsZones(); renderZoneChips(); renderZoneFilter(); renderChart();
   });
 
   $("btnWipe").addEventListener("click", () => {
@@ -1141,22 +1607,18 @@ function wire(){
     resetForm(); render();
   });
 
-  // dismiss overlays
+  // dismiss overlays — discards in-progress edits, never writes
+  function dismiss(o){
+    if(o.id === "settingsOverlay"){ commitSettings(); render(); }
+    if(o.id === "importOverlay") ui.pendingImport = null;
+    if(o.id === "respOverlay"){ ui.respId = null; ui.respGrade = null; }
+    o.classList.remove("on");
+  }
   document.querySelectorAll(".overlay").forEach(o => {
-    o.addEventListener("click", e => {
-      if(e.target !== o) return;
-      if(o.id === "settingsOverlay"){ commitSettings(); render(); }
-      if(o.id === "importOverlay") ui.pendingImport = null;
-      o.classList.remove("on");
-    });
+    o.addEventListener("click", e => { if(e.target === o) dismiss(o); });
   });
   document.addEventListener("keydown", e => {
-    if(e.key !== "Escape") return;
-    document.querySelectorAll(".overlay.on").forEach(o => {
-      if(o.id === "settingsOverlay"){ commitSettings(); render(); }
-      if(o.id === "importOverlay") ui.pendingImport = null;
-      o.classList.remove("on");
-    });
+    if(e.key === "Escape") document.querySelectorAll(".overlay.on").forEach(dismiss);
   });
 }
 
