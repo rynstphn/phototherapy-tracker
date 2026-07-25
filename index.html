@@ -549,6 +549,7 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
             <span id="duraState">Checking…</span>
           </div>
           <div class="hint" id="duraDetail"></div>
+          <div class="obs-line warn" id="duraNote" style="display:none"></div>
           <button type="button" class="sm" id="btnProtect" style="display:none">Request persistent storage</button>
         </div>
       </div>
@@ -645,7 +646,8 @@ function save(){
    to the home screen. We read the state on load without prompting, and only ask for the
    permission once there is data worth protecting. */
 
-const durability = { state:"unknown", usage:null, quota:null, asked:false };
+const durability = { state:"unknown", usage:null, quota:null, asked:false,
+                     busy:false, denied:false };
 
 function isStandalone(){
   return window.matchMedia("(display-mode: standalone)").matches ||
@@ -666,12 +668,21 @@ async function readDurability(){
 }
 
 // Must be called from a user gesture where possible — Firefox prompts.
+// Browsers grant this heuristically and decline silently, so the outcome has to be shown
+// explicitly: a denial leaves the state exactly as it was and would otherwise look like a
+// dead button.
 async function askDurability(){
   const s = navigator.storage;
   if(!s || !s.persist) return false;
   durability.asked = true;
+  durability.busy = true;
+  renderDurability();
+
   let ok = false;
   try { ok = await s.persist(); } catch(e){ ok = false; }
+
+  durability.busy = false;
+  durability.denied = !ok;
   durability.state = ok ? "persisted" : "best-effort";
   renderDurability();
   return ok;
@@ -1509,8 +1520,12 @@ function applyImport(mode){
 // Report the real state rather than a reassuring one — a silently denied request is worse
 // than no request, because the user would stop taking backups.
 function renderDurability(){
-  const dot = $("duraDot"), st = $("duraState"), det = $("duraDetail"), btn = $("btnProtect");
+  const dot = $("duraDot"), st = $("duraState"), det = $("duraDetail"),
+        btn = $("btnProtect"), note = $("duraNote");
   if(!dot) return;
+  note.style.display = "none";
+  btn.disabled = false;
+  btn.textContent = durability.denied ? "Try again" : "Request persistent storage";
 
   const local = location.protocol === "file:";
   const size = durability.usage !== null
@@ -1538,12 +1553,30 @@ function renderDurability(){
     st.textContent = "Protected";
     det.textContent = "This browser has marked your data as persistent — it won't be cleared " +
       "automatically." + size;
+    if(durability.asked){
+      note.style.display = "";
+      note.className = "obs-line";
+      note.textContent = "Request granted.";
+    }
   } else if(durability.state === "best-effort"){
     dot.className = "dot warn";
     st.textContent = "Not protected";
     det.textContent = "Stored, but the browser may clear it to reclaim space, and Safari clears " +
       "it after 7 days without a visit." + installTip + size;
     btn.style.display = "";
+    if(durability.busy){
+      btn.textContent = "Requesting…";
+      btn.disabled = true;
+    } else if(durability.denied){
+      // The browser said no. Say so — and say what actually changes its mind.
+      note.style.display = "";
+      note.textContent = isStandalone()
+        ? "The browser declined. Your data is not being cleared on a schedule here, but keep " +
+          "exporting backups."
+        : "The browser declined — it decides this from how you use the site, and asking again " +
+          "now will give the same answer. Installing it to your home screen is the reliable " +
+          "route, and grants it on Safari.";
+    }
   } else if(durability.state === "unsupported"){
     st.textContent = "Unknown";
     det.textContent = "This browser doesn't report storage durability." + installTip +

@@ -280,6 +280,14 @@ Settings reports the true state, including failure: *Protected*, *Not protected*
 A silently denied request reported as success would be worse than not asking, because the
 user would stop taking backups.
 
+**Denials must be visible.** Browsers grant `persist()` from usage heuristics and decline
+without any UI of their own. A denial leaves the state exactly where it was, so re-rendering
+the panel produced an identical result and the button looked broken. The outcome is now
+reported explicitly — a "Requesting…" state while in flight, then either a confirmation or a
+note saying the browser declined, why asking again will not help, and that installing to the
+home screen is the route that actually works (it is the main heuristic WebKit grants on). The
+button relabels to "Try again" so a second press is clearly a retry rather than a no-op.
+
 **Home-screen install.** iOS exempts home-screen web apps from the 7-day cap, and reaching
 that needs only meta tags — `apple-mobile-web-app-capable`, a title, theme colours, and an
 `apple-touch-icon`. No manifest file, no service worker, no build step. The icon is a 2.5 KB
