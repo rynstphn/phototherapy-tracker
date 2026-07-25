@@ -261,6 +261,34 @@ Delete confirms with the session's date in the prompt.
   absorb unknown zones, keep local settings) or **Replace all** (discard everything). Never
   writes without that choice.
 
+## Storage durability
+
+Opened from disk, localStorage is as durable as the file. Served from a host it is not:
+Safari's ITP **deletes all script-writable storage, localStorage included, after 7 days of
+browser use without a visit to the site**, with each visit resetting the counter. A treatment
+log survives a normal schedule but not a fortnight's break — precisely when the history
+matters most. Two mitigations, both preserving the single file:
+
+**Persistent storage.** `navigator.storage.persisted()` is read on load; it never prompts.
+The permission is only *requested* after a session is saved — the first moment there is data
+worth protecting — and once only, so a denial never becomes a nag. Settings carries a manual
+request button, since Firefox prompts and a user gesture makes that explicable.
+
+Settings reports the true state, including failure: *Protected*, *Not protected* (with the
+7-day rule named and the install route offered), *Unknown* on browsers without the API, and
+*Local file* on `file://`, where none of it applies but moving the file does lose the data.
+A silently denied request reported as success would be worse than not asking, because the
+user would stop taking backups.
+
+**Home-screen install.** iOS exempts home-screen web apps from the 7-day cap, and reaching
+that needs only meta tags — `apple-mobile-web-app-capable`, a title, theme colours, and an
+`apple-touch-icon`. No manifest file, no service worker, no build step. The icon is a 2.5 KB
+PNG generated at design time and inlined as a data URI, so the file stays self-contained.
+Safe-area insets keep content clear of the notch when running standalone.
+
+A service worker would add true offline support but must be a separate same-origin file,
+which would end the single-file property. Deferred — see below.
+
 ## Error handling
 
 **Untrusted input at every boundary.** `sanitize()` guards anything entering `state` —
@@ -315,6 +343,25 @@ Three defects were found and fixed this way:
 
 ## Deferred — revisit later
 
+### Service worker / full PWA
+
+**Raised 2026-07-25 alongside the durability work.**
+
+Meta tags get the app onto the home screen and out of ITP's 7-day sweep, but they do not make
+it work offline — a hosted copy still needs the network for the initial load. A service worker
+caching the single document would fix that, and is the natural companion to the home-screen
+install already in place.
+
+The blocker is structural rather than hard: service worker scripts must be separate
+same-origin files and cannot be inlined, registered from a `blob:`, or embedded as a data URI.
+Adding one turns the deliverable into `index.html` + `sw.js` + `manifest.webmanifest`, ending
+the single-file property that motivated the no-CDN decision in the first place.
+
+A reasonable resolution is two targets from one source: the single file for local use, and a
+hosted build that adds the worker and manifest. That is a build step, which is its own cost.
+Not worth it until the app is actually hosted and the offline gap is felt.
+
+
 ### Per-area irradiance
 
 **Raised 2026-07-24, deferred by the user the same day. Not rejected — parked.**
@@ -356,6 +403,11 @@ decides whether `doseMjcm2` stays a scalar on the session or becomes per-area.
 - [DermNet NZ — UVB phototherapy](https://dermnetnz.org/cme/phototherapy/uvb-phototherapy)
   — erythema timing (begins 2–6 h, peaks 12–18 h, persists ~48 h), MED read at 24 h, and the
   pre-treatment assessment scheme the increment rules implement.
+- [WebKit — Full Third-Party Cookie Blocking and More](https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/)
+  — the 7-day cap on script-writable storage that the durability work exists to survive.
+- [Tailwind CSS — Play CDN](https://tailwindcss.com/docs/installation/play-cdn)
+  — "designed for development purposes only, and is not intended for production", the basis
+  for keeping hand-written CSS rather than adopting the CDN when hosting.
 
 ## Known limitation
 

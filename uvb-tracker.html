@@ -2,8 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UVB Phototherapy Tracker</title>
+
+<!-- Home-screen install. On iOS a web app added to the home screen is exempt from the
+     7-day cap ITP places on script-writable storage, so this is what keeps the log from
+     being evicted after a break in treatment. Meta tags only - no manifest file needed. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UVB Tracker">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7fb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d13">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" href="data:image/png;base64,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">
 <style>
 :root{
   --bg:#f6f7fb; --card:#ffffff; --card-2:#fbfbfe; --border:#e4e7ee; --border-2:#eef0f5;
@@ -40,7 +51,14 @@ body{
   font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   -webkit-font-smoothing:antialiased; padding:0 0 64px;
 }
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+/* keep content clear of the notch/home indicator when installed to the home screen */
+/* env() needs an explicit fallback: with none, the declaration is invalid wherever the
+   inset is undefined, which silently drops the padding entirely. */
+.wrap{
+  max-width:1080px;margin:0 auto;
+  padding:0 calc(20px + env(safe-area-inset-right, 0px)) 0 calc(20px + env(safe-area-inset-left, 0px));
+}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom, 0px))}
 h1,h2,h3{margin:0;font-weight:650;letter-spacing:-.015em}
 h1{font-size:20px}
 h2{font-size:15px}
@@ -52,6 +70,7 @@ a{color:var(--accent)}
 header{
   border-bottom:1px solid var(--border); background:var(--card);
   position:sticky; top:0; z-index:20;
+  padding-top:env(safe-area-inset-top, 0px);   /* 0 except in a notched standalone app */
 }
 .hd{display:flex;align-items:center;gap:12px;padding:14px 0}
 .logo{
@@ -245,6 +264,15 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
 .grade-opt .txt span{color:var(--muted);font-size:11.5px}
 .obs-line{font-size:11.5px;color:var(--muted);margin-top:6px}
 .obs-line.warn{color:var(--warn)}
+
+/* ---------- durability ---------- */
+.dura{background:var(--card-2);border:1px solid var(--border-2);border-radius:11px;padding:11px 12px}
+.dura-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.dura .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--pend)}
+.dura .dot.ok{background:var(--ok)}
+.dura .dot.warn{background:var(--warn)}
+.dura .hint{margin-top:5px}
+.dura button{margin-top:9px}
 
 /* ---------- modal ---------- */
 .overlay{
@@ -501,6 +529,18 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
         </div>
         <div class="hint">Removing an area here does not change sessions already logged.</div>
       </div>
+
+      <div class="f-full">
+        <label>Data durability</label>
+        <div class="dura" id="duraBox">
+          <div class="dura-row">
+            <span class="dot" id="duraDot"></span>
+            <span id="duraState">Checking…</span>
+          </div>
+          <div class="hint" id="duraDetail"></div>
+          <button type="button" class="sm" id="btnProtect" style="display:none">Request persistent storage</button>
+        </div>
+      </div>
     </div>
     <div class="actions">
       <button type="button" class="danger ghost" id="btnWipe">Erase all data</button>
@@ -586,6 +626,57 @@ function save(){
     localStorage.setItem(KEY, JSON.stringify(state));
     document.getElementById("storageWarn").style.display = "none";
   } catch(e){ warnStorage(e); }
+}
+
+/* ---------- storage durability ----------
+   Safari's ITP clears script-writable storage (localStorage included) after 7 days of
+   browser use without visiting the site. Persistent storage exempts it; so does installing
+   to the home screen. We read the state on load without prompting, and only ask for the
+   permission once there is data worth protecting. */
+
+const durability = { state:"unknown", usage:null, quota:null, asked:false };
+
+function isStandalone(){
+  return window.matchMedia("(display-mode: standalone)").matches ||
+         window.navigator.standalone === true;
+}
+
+async function readDurability(){
+  const s = navigator.storage;
+  if(!s || !s.persisted){ durability.state = "unsupported"; renderDurability(); return; }
+  try {
+    durability.state = await s.persisted() ? "persisted" : "best-effort";
+    if(s.estimate){
+      const e = await s.estimate();
+      durability.usage = e.usage; durability.quota = e.quota;
+    }
+  } catch(e){ durability.state = "unsupported"; }
+  renderDurability();
+}
+
+// Must be called from a user gesture where possible — Firefox prompts.
+async function askDurability(){
+  const s = navigator.storage;
+  if(!s || !s.persist) return false;
+  durability.asked = true;
+  let ok = false;
+  try { ok = await s.persist(); } catch(e){ ok = false; }
+  durability.state = ok ? "persisted" : "best-effort";
+  renderDurability();
+  return ok;
+}
+
+// Called after a save: the first time real data exists, quietly try to protect it.
+function protectOnce(){
+  if(durability.asked || durability.state !== "best-effort") return;
+  askDurability();
+}
+
+function fmtBytes(n){
+  if(!Number.isFinite(n)) return "—";
+  if(n < 1024) return n + " B";
+  if(n < 1048576) return fmtNum(n/1024, 1) + " KB";
+  return fmtNum(n/1048576, 1) + " MB";
 }
 
 function warnStorage(e){
@@ -1404,6 +1495,54 @@ function applyImport(mode){
 
 /* ============================ settings ============================ */
 
+// Report the real state rather than a reassuring one — a silently denied request is worse
+// than no request, because the user would stop taking backups.
+function renderDurability(){
+  const dot = $("duraDot"), st = $("duraState"), det = $("duraDetail"), btn = $("btnProtect");
+  if(!dot) return;
+
+  const local = location.protocol === "file:";
+  const size = durability.usage !== null
+    ? " Using " + fmtBytes(durability.usage) +
+      (durability.quota ? " of " + fmtBytes(durability.quota) + " available." : "")
+    : "";
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
+  const installTip = isStandalone()
+    ? " Running as an installed app, which is exempt from that cleanup."
+    : (ios ? " On iPhone, use Share → Add to Home Screen — home-screen apps are exempt."
+           : " Installing it to your home screen or desktop also exempts it.");
+
+  btn.style.display = "none";
+  dot.className = "dot";
+
+  if(local){
+    st.textContent = "Local file";
+    det.textContent = "Opened straight from disk, so nothing expires it. Data is tied to this " +
+      "file's location — move or rename the file and it won't follow." + size;
+    return;
+  }
+
+  if(durability.state === "persisted"){
+    dot.className = "dot ok";
+    st.textContent = "Protected";
+    det.textContent = "This browser has marked your data as persistent — it won't be cleared " +
+      "automatically." + size;
+  } else if(durability.state === "best-effort"){
+    dot.className = "dot warn";
+    st.textContent = "Not protected";
+    det.textContent = "Stored, but the browser may clear it to reclaim space, and Safari clears " +
+      "it after 7 days without a visit." + installTip + size;
+    btn.style.display = "";
+  } else if(durability.state === "unsupported"){
+    st.textContent = "Unknown";
+    det.textContent = "This browser doesn't report storage durability." + installTip +
+      " Keep exporting backups." + size;
+  } else {
+    st.textContent = "Checking…";
+    det.textContent = "";
+  }
+}
+
 function renderSettingsZones(){
   $("setZones").innerHTML = state.settings.zones.map(z =>
     '<span class="chip" aria-pressed="false">'+esc(z)+
@@ -1415,6 +1554,8 @@ function openSettings(){
   $("s-irr").value = fmtNum(state.settings.irradiance);
   $("s-step").value = fmtNum(state.settings.stepPercent);
   renderSettingsZones();
+  renderDurability();
+  readDurability();          // refresh in case it changed since load
   $("settingsOverlay").classList.add("on");
 }
 
@@ -1498,6 +1639,7 @@ function wire(){
       state.sessions.push(rec);
     }
     save(); resetForm(); render();
+    protectOnce();   // there is now data worth keeping — a natural moment to ask
   });
 
   // suggestion → form
@@ -1572,6 +1714,7 @@ function wire(){
   $("btnImpReplace").addEventListener("click", () => applyImport("replace"));
 
   // settings
+  $("btnProtect").addEventListener("click", askDurability);
   $("btnSettings").addEventListener("click", openSettings);
   $("btnCloseSettings").addEventListener("click", () => {
     commitSettings();
@@ -1628,6 +1771,7 @@ load();
 wire();
 resetForm();
 render();
+readDurability();   // read-only; never prompts on load
 </script>
 </body>
 </html>
