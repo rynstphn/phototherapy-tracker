@@ -150,15 +150,17 @@ header{
 /* ---------- forms ---------- */
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
 input,select,textarea,button{font:inherit;color:inherit}
-input[type=text],input[type=number],input[type=datetime-local],select,textarea{
+input[type=text],input[type=number],input[type=datetime-local],input[type=time],select,textarea{
   width:100%;background:var(--card-2);border:1px solid var(--border);border-radius:10px;
   padding:8px 10px;outline:none;transition:border-color .12s,box-shadow .12s;
 }
 /* iOS gives datetime-local native chrome with an intrinsic width that overrides width:100%,
    so the field escaped its card on a phone. Dropping the native appearance is what makes it
    honour the declared width — verified on iOS Safari; min-width:0 alone does not fix it.
-   (The value stays centre-aligned regardless; text-align has no effect on this control.) */
-input[type=datetime-local]{ -webkit-appearance:none; appearance:none; }
+   (The value stays centre-aligned regardless; text-align has no effect on this control.)
+   The time field is the same control family and needs the same treatment. */
+input[type=datetime-local],input[type=time]{ -webkit-appearance:none; appearance:none; }
+input[type=time]{ font-variant-numeric:tabular-nums; }
 input:focus,select:focus,textarea:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-soft)}
 input[readonly]{color:var(--muted);cursor:default;background:transparent}
 textarea{resize:vertical;min-height:62px}
@@ -170,10 +172,25 @@ textarea{resize:vertical;min-height:62px}
 .f-full{grid-column:1/-1}
 .split{display:flex;gap:8px}
 .split input{flex:1;min-width:0}
-.split select{width:auto;flex:none}
 .hint{font-size:11.5px;color:var(--faint);margin-top:5px;line-height:1.4}
 .check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:500;margin-top:6px;cursor:pointer}
 .check input{width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
+
+/* ---------- exposure pair ----------
+   Two plain number boxes: on a phone they raise the numeric keypad, which is the one
+   picker that is always the right size, never traps a scroll, and needs no code. */
+.dur-pair{display:flex;gap:8px}
+.dur-pair .unit{position:relative;flex:1;min-width:0}
+.dur-pair input{padding-right:36px}
+/* The suffix sits inside the box, so the spinners have to go or they collide with it.
+   Arrow keys still step the value. */
+.dur-pair input::-webkit-outer-spin-button,
+.dur-pair input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dur-pair input{appearance:textfield;-moz-appearance:textfield}
+.dur-pair .unit span{
+  position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  font-size:12px;font-weight:600;color:var(--muted);pointer-events:none;
+}
 
 /* ---------- chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -385,13 +402,18 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
             </div>
 
             <div>
-              <label for="f-time">Exposure</label>
-              <div class="split">
-                <input type="number" id="f-time" min="0" step="any" required placeholder="0">
-                <select id="f-unit" aria-label="Exposure unit">
-                  <option value="s">seconds</option>
-                  <option value="m">minutes</option>
-                </select>
+              <label for="f-min">Exposure</label>
+              <div class="dur-pair">
+                <div class="unit">
+                  <input type="number" id="f-min" min="0" step="any" inputmode="numeric"
+                         placeholder="0" aria-label="Exposure minutes">
+                  <span aria-hidden="true">min</span>
+                </div>
+                <div class="unit">
+                  <input type="number" id="f-sec" min="0" step="any" inputmode="numeric"
+                         placeholder="0" aria-label="Exposure seconds">
+                  <span aria-hidden="true">sec</span>
+                </div>
               </div>
             </div>
 
@@ -747,6 +769,8 @@ function normalize(r){
   const dt = typeof r.datetime === "string" ? r.datetime : "";
   if(!dt || !Number.isFinite(Date.parse(dt))) return null;
 
+  // Older records could hold a fractional exposure — a minutes box let you type one. They
+  // stay as they are; the form rounds to the second when one is edited.
   const seconds = Math.max(0, num(r.seconds, NaN));
   if(!Number.isFinite(seconds)) return null;
 
@@ -759,7 +783,6 @@ function normalize(r){
     id: typeof r.id === "string" && r.id ? r.id : newId(),
     datetime: dt,
     seconds,
-    inputUnit: r.inputUnit === "m" ? "m" : "s",
     irradianceUsed: irr,
     doseMjcm2: overridden ? dose : irr * seconds,
     doseOverridden: overridden,
@@ -1308,10 +1331,34 @@ function recomputeDose(){
   $("f-dose").value = Number.isFinite(secs) ? fmtNum(secs * irr, 1) : "";
 }
 
+/* ---------- exposure ----------
+   Two number boxes, minutes and seconds, because that is how a treatment timer is set and
+   how every other part of the app already reads a session back ("1m 39s"). One box with a
+   unit dropdown forced a two-part quantity into one unit, which is how a 1m 39s suggestion
+   came to load as "1.6429 minutes". */
+
+// Either box may be left blank and counts as zero, but two blanks are not an exposure of
+// nothing — they are no answer, and the caller has to be able to tell those apart.
 function readSeconds(){
-  const v = num($("f-time").value, NaN);
-  if(!Number.isFinite(v)) return NaN;
-  return $("f-unit").value === "m" ? v * 60 : v;
+  const m = $("f-min").value.trim(), s = $("f-sec").value.trim();
+  if(m === "" && s === "") return NaN;
+  const mv = num(m || 0, NaN), sv = num(s || 0, NaN);
+  if(!Number.isFinite(mv) || !Number.isFinite(sv) || mv < 0 || sv < 0) return NaN;
+  return Math.round(mv * 60 + sv);
+}
+
+function writeSeconds(sec){
+  sec = Math.max(0, Math.round(num(sec, 0)));
+  $("f-min").value = Math.floor(sec / 60);
+  $("f-sec").value = sec % 60;
+  recomputeDose();
+}
+
+// "90" in the seconds box means 1m 30s. Rolling it over on blur keeps the two boxes
+// showing the same thing the history table will.
+function carrySeconds(){
+  const total = readSeconds();
+  if(Number.isFinite(total) && num($("f-sec").value, 0) >= 60) writeSeconds(total);
 }
 
 function resetForm(){
@@ -1319,8 +1366,7 @@ function resetForm(){
   ui.draftZones = [];
   $("form").reset();
   $("f-dt").value = toLocalInput(new Date());
-  $("f-unit").value = "s";
-  $("f-irr").value = fmtNum(state.settings.irradiance);
+  $("f-irr").value = fmtNum(state.settings.irradiance);   // form.reset() empties min/sec
   $("f-override").checked = false;
   $("f-dose").readOnly = true;
   $("formTitle").textContent = "Log a session";
@@ -1336,9 +1382,8 @@ function loadIntoForm(r){
   ui.draftZones = r.zones.slice();
   const d = new Date(r.datetime);
   $("f-dt").value = isNaN(d) ? "" : toLocalInput(d);
-  if(r.inputUnit === "m"){ $("f-unit").value = "m"; $("f-time").value = fmtNum(r.seconds/60, 4); }
-  else { $("f-unit").value = "s"; $("f-time").value = fmtNum(r.seconds, 1); }
   $("f-irr").value = fmtNum(r.irradianceUsed);
+  writeSeconds(r.seconds);
   $("f-override").checked = r.doseOverridden;
   $("f-dose").readOnly = !r.doseOverridden;
   $("f-dose").value = fmtNum(r.doseMjcm2, 1);
@@ -1613,8 +1658,8 @@ function commitSettings(){
 
 function wire(){
   // form inputs
-  ["f-time","f-irr"].forEach(id => $(id).addEventListener("input", recomputeDose));
-  $("f-unit").addEventListener("change", recomputeDose);
+  ["f-min","f-sec","f-irr"].forEach(id => $(id).addEventListener("input", recomputeDose));
+  $("f-sec").addEventListener("change", carrySeconds);
 
   $("f-override").addEventListener("change", e => {
     $("f-dose").readOnly = !e.target.checked;
@@ -1653,7 +1698,7 @@ function wire(){
   $("form").addEventListener("submit", e => {
     e.preventDefault();
     const secs = readSeconds();
-    if(!Number.isFinite(secs) || secs < 0){ alert("Enter a valid exposure time."); return; }
+    if(!Number.isFinite(secs) || secs <= 0){ alert("Set an exposure time."); return; }
     const dtv = $("f-dt").value;
     if(!dtv || isNaN(Date.parse(dtv))){ alert("Enter a valid date and time."); return; }
 
@@ -1666,7 +1711,6 @@ function wire(){
       id: ui.editingId || newId(),
       datetime: new Date(dtv).toISOString(),
       seconds: secs,
-      inputUnit: $("f-unit").value,
       irradianceUsed: irr,
       doseMjcm2: dose,
       doseOverridden: overridden,
@@ -1695,13 +1739,12 @@ function wire(){
     resetForm();
     ui.draftZones = keep;
     renderZoneChips();
-    // 4dp on the minutes value so the recomputed dose still matches the suggested one
-    if(s.seconds >= 60){ $("f-unit").value = "m"; $("f-time").value = fmtNum(s.seconds/60, 4); }
-    else { $("f-unit").value = "s"; $("f-time").value = fmtNum(s.seconds, 1); }
+    // rounded to the second, which is both what the card shows and what a timer can be set
+    // to — the dose recomputes from it, so the saved session stays self-consistent
     $("f-irr").value = fmtNum(s.irr);
-    recomputeDose();
+    writeSeconds(s.seconds);
     renderNext();
-    $("f-time").focus();
+    $("f-min").focus();
   });
 
   // history actions

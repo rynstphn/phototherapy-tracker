@@ -40,7 +40,6 @@ One localStorage key, `uvbTracker.v1`.
     id,                   // uuid; stable across export/import
     datetime,             // ISO 8601
     seconds,              // exposure, always stored in seconds
-    inputUnit,            // 's' | 'm' — display preference only
     irradianceUsed,       // mW/cm² at the time of THIS session
     doseMjcm2,            // mJ/cm²
     doseOverridden,       // true = user typed the dose; stop recomputing it
@@ -188,9 +187,35 @@ change propagate correctly: the target dose is preserved, the exposure time adju
 "Load into form" pre-fills the entry form and nothing else. It never writes a session.
 
 ### Entry form
-Date/time, exposure (number + seconds/minutes unit), per-session irradiance, computed dose
+Date/time, exposure (minutes and seconds), per-session irradiance, computed dose
 with a manual-override checkbox, zone chips, notes. **Session facts only** — no skin
 response, for the reasons above.
+
+**Exposure is two number boxes, minutes and seconds.** A single box plus a unit dropdown
+forced a two-part quantity into one unit, so a 99-second suggestion loaded as "1.6429
+minutes": correct, unreadable, and impossible to dial into a timer. Two boxes match how a
+treatment timer is set and how the rest of the app already reads a session back ("1m 39s").
+`inputmode="numeric"` raises the numeric keypad on a phone — the one picker that is always
+the right size, never traps a scroll, and needs no code to maintain.
+
+Stored exposure is whole seconds, the finest division a treatment timer can be set to.
+Doses recompute from the rounded value, so a saved session stays internally consistent, at
+the cost of landing a few mJ/cm² off the arithmetic suggestion — equipment resolution, not
+lost precision.
+
+Empty is distinct from zero: two blank boxes mean *no answer* and `readSeconds()` returns
+NaN, so the dose field blanks rather than reading 0. One blank box counts as zero, so a
+45-second session needs nothing typed in minutes. Seconds ≥ 60 roll into minutes on blur
+(90 → 1 / 30) rather than failing validation, and fractional input rounds instead of
+tripping a native step mismatch — `step="any"` is deliberate.
+
+Two pickers were tried and rejected before this. A hand-built iOS-style wheel let the page
+behind it scroll on a phone, which is the failure mode custom overlays keep producing;
+fixing it means scroll-locking, focus trapping and momentum tuning. `<input type="time"
+step="1">` avoided all that but is a *time of day*, so it carries an hours segment and
+renders in the OS clock format — a 1m 39s exposure displayed as "12:01:39 AM" under a
+12-hour locale, and `lang` does not override it (verified in Chromium: page and element
+`lang` both ignored).
 
 Doubles as the edit surface. Clicking Edit in the history table loads the row here, retitles
 the card, reveals Cancel, and highlights the source row. Chosen over inline table editing
@@ -344,8 +369,10 @@ Three defects were found and fixed this way:
 1. `fmtNum` stripped trailing zeros with a regex that did not require a decimal point, so
    180 mJ/cm² displayed as "18". Wrong everywhere a dose appeared.
 2. Loading a suggestion into the form rounded the minutes value to 2 decimals before
-   converting back, drifting the dose (1380 → 1382.4). Now carries 4 decimals, making the
-   round trip exact at practical values.
+   converting back, drifting the dose (1380 → 1382.4). Fixed at the time by carrying 4
+   decimals — which held the arithmetic together but put "1.6429 minutes" on screen.
+   Superseded by the minutes/seconds pair above, which removes the unit conversion the
+   defect lived in.
 3. A future-dated session rendered the "Last session" tile as "-1d". The date field permits
    future entries, so the tile now reports "Scheduled" and the pending card matches.
 
