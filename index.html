@@ -150,15 +150,17 @@ header{
 /* ---------- forms ---------- */
 label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
 input,select,textarea,button{font:inherit;color:inherit}
-input[type=text],input[type=number],input[type=datetime-local],select,textarea{
+input[type=text],input[type=number],input[type=datetime-local],input[type=time],select,textarea{
   width:100%;background:var(--card-2);border:1px solid var(--border);border-radius:10px;
   padding:8px 10px;outline:none;transition:border-color .12s,box-shadow .12s;
 }
 /* iOS gives datetime-local native chrome with an intrinsic width that overrides width:100%,
    so the field escaped its card on a phone. Dropping the native appearance is what makes it
    honour the declared width — verified on iOS Safari; min-width:0 alone does not fix it.
-   (The value stays centre-aligned regardless; text-align has no effect on this control.) */
-input[type=datetime-local]{ -webkit-appearance:none; appearance:none; }
+   (The value stays centre-aligned regardless; text-align has no effect on this control.)
+   The time field is the same control family and needs the same treatment. */
+input[type=datetime-local],input[type=time]{ -webkit-appearance:none; appearance:none; }
+input[type=time]{ font-variant-numeric:tabular-nums; }
 input:focus,select:focus,textarea:focus{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-soft)}
 input[readonly]{color:var(--muted);cursor:default;background:transparent}
 textarea{resize:vertical;min-height:62px}
@@ -173,57 +175,6 @@ textarea{resize:vertical;min-height:62px}
 .hint{font-size:11.5px;color:var(--faint);margin-top:5px;line-height:1.4}
 .check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:500;margin-top:6px;cursor:pointer}
 .check input{width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
-
-/* ---------- exposure: field + wheel picker ----------
-   Exposure is minutes-and-seconds, set on a wheel rather than typed. A number box forced
-   one unit on a value that is naturally both, so a 1m 39s suggestion loaded as "1.6429
-   minutes" — accurate, unreadable, and impossible to check against a timer. */
-.dur-field{
-  width:100%;display:flex;align-items:center;gap:5px;text-align:left;font-weight:500;
-  background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;
-}
-.dur-field .n{font-size:16px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.dur-field .u{font-size:12.5px;color:var(--muted);font-weight:550;margin-right:6px}
-.dur-field .caret{margin-left:auto;color:var(--faint);font-size:11px}
-
-.modal.picker{max-width:360px}
-/* Five rows deep with the middle one under the highlight, so two neighbours show either
-   side exactly like the iOS timer. --row is read back by the script to convert a scroll
-   offset into a value, so it is the single source of truth for the geometry. */
-.wheels{
-  --row:42px;
-  position:relative;height:calc(var(--row) * 5);margin-top:14px;
-  display:flex;justify-content:center;gap:18px;
-  user-select:none;-webkit-user-select:none;
-}
-.wheel-hl{
-  position:absolute;left:0;right:0;top:calc(var(--row) * 2);height:var(--row);
-  border-radius:12px;background:var(--card-2);border:1px solid var(--border-2);pointer-events:none;
-}
-.wheels::before,.wheels::after{
-  content:"";position:absolute;left:0;right:0;height:calc(var(--row) * 1.7);pointer-events:none;z-index:3;
-}
-.wheels::before{top:0;background:linear-gradient(var(--card),transparent)}
-.wheels::after{bottom:0;background:linear-gradient(transparent,var(--card))}
-.wcol{position:relative;z-index:2;display:flex;align-items:center;gap:7px}
-.wheel{
-  height:100%;overflow-y:auto;overscroll-behavior:contain;
-  scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
-  scrollbar-width:none;outline:none;border-radius:10px;
-}
-.wheel::-webkit-scrollbar{display:none}
-.wheel:focus-visible{box-shadow:0 0 0 3px var(--accent-soft)}
-/* Half-height spacers, not padding: padding-bottom is unreliably included in scroll
-   height, and the first and last values have to be able to reach the centre. */
-.wpad{height:calc(var(--row) * 2)}
-.wrow{
-  height:var(--row);min-width:46px;display:flex;align-items:center;justify-content:flex-end;
-  scroll-snap-align:center;cursor:pointer;
-  font-size:25px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
-  color:var(--faint);opacity:.6;transition:color .12s,opacity .12s;
-}
-.wrow.on{color:var(--text);opacity:1}
-.wunit{font-size:14px;font-weight:650}
 
 /* ---------- chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -436,7 +387,10 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
 
             <div>
               <label for="f-time">Exposure</label>
-              <button type="button" class="dur-field" id="f-time" aria-haspopup="dialog"></button>
+              <input type="time" id="f-time" step="1" required>
+              <div class="hint">Opens your device's own time picker. Set the minutes and
+                seconds — the hours column has no use here, so leave it at zero (12 AM on a
+                12-hour clock).</div>
             </div>
 
             <div>
@@ -531,30 +485,6 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
         </tr></thead>
         <tbody id="histBody"></tbody>
       </table>
-    </div>
-  </div>
-</div>
-
-<!-- exposure picker -->
-<div class="overlay" id="expOverlay">
-  <div class="modal picker" role="dialog" aria-modal="true" aria-labelledby="expTitle">
-    <h2 id="expTitle">Exposure time</h2>
-    <p>How long the lamp is on for this session.</p>
-    <div class="wheels" id="expWheels">
-      <div class="wheel-hl" aria-hidden="true"></div>
-      <div class="wcol">
-        <div class="wheel" id="wheelMin" role="listbox" aria-label="Minutes" tabindex="0"></div>
-        <span class="wunit">min</span>
-      </div>
-      <div class="wcol">
-        <div class="wheel" id="wheelSec" role="listbox" aria-label="Seconds" tabindex="0"></div>
-        <span class="wunit">sec</span>
-      </div>
-    </div>
-    <div class="actions">
-      <div style="flex:1"></div>
-      <button type="button" class="ghost" id="btnExpCancel">Cancel</button>
-      <button type="button" class="primary" id="btnExpDone">Done</button>
     </div>
   </div>
 </div>
@@ -686,7 +616,7 @@ const blank = () => ({
 
 let state = blank();
 const ui = { metric:"dose", range:90, zoneFilter:"", editingId:null, draftZones:[],
-             expSeconds:0, pendingImport:null, respId:null, respGrade:null };
+             pendingImport:null, respId:null, respGrade:null };
 
 function load(){
   let raw = null;
@@ -1372,125 +1302,33 @@ function renderHistory(){
 
 function recomputeDose(){
   if($("f-override").checked) return;
+  const secs = readSeconds();
   const irr = num($("f-irr").value, 0);
-  $("f-dose").value = fmtNum(ui.expSeconds * irr, 1);
+  $("f-dose").value = Number.isFinite(secs) ? fmtNum(secs * irr, 1) : "";
 }
 
-/* ---------- exposure picker ----------
-   The form's exposure lives in ui.expSeconds as whole seconds, and the field is a button
-   that opens the wheel. Whole seconds is what a timer can actually be set to, and it is
-   what the suggestion card already shows, so the two now agree exactly. */
+/* ---------- exposure ----------
+   A duration, held in the platform's own time control: step="1" asks for second
+   granularity, and tapping it opens whatever picker the device provides — on a phone that
+   is the OS wheel, which cannot be scrolled past or mis-sized the way a hand-built overlay
+   can. The exposure is minutes-and-seconds in practice; hours are there because the control
+   has them, and cover an imported session longer than an hour. */
 
-const PICK_MIN_ROWS = 100;   // 0-99 minutes covers any plausible session
+// "HH:MM:SS" → seconds. A browser that ignores sub-minute step yields "HH:MM", so the
+// seconds group is optional; a step below 1s would add a fraction, which rounds away.
+function readSeconds(){
+  const p = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$/.exec($("f-time").value.trim());
+  if(!p) return NaN;
+  return (+p[1]) * 3600 + (+p[2]) * 60 + Math.round(+(p[3] || 0));
+}
 
-function setExposure(sec){
-  ui.expSeconds = Math.max(0, Math.round(num(sec, 0)));
-  renderExposure();
+function writeSeconds(sec){
+  sec = Math.max(0, Math.round(num(sec, 0)));
+  const p = n => String(n).padStart(2, "0");
+  // the control tops out at 23:59:59; nothing plausible reaches it, but clamp rather than wrap
+  sec = Math.min(sec, 86399);
+  $("f-time").value = p(Math.floor(sec/3600)) + ":" + p(Math.floor(sec/60) % 60) + ":" + p(sec % 60);
   recomputeDose();
-}
-
-function renderExposure(){
-  const m = Math.floor(ui.expSeconds / 60), s = ui.expSeconds % 60;
-  const btn = $("f-time");
-  btn.innerHTML = '<span class="n">'+m+'</span><span class="u">min</span>'+
-                  '<span class="n">'+s+'</span><span class="u">sec</span>'+
-                  '<span class="caret" aria-hidden="true">▾</span>';
-  btn.setAttribute("aria-label", "Exposure " + m + " minutes " + s + " seconds. Change.");
-}
-
-// Row height comes from the stylesheet so the two cannot drift apart.
-function rowH(){
-  const v = parseFloat(getComputedStyle($("expWheels")).getPropertyValue("--row"));
-  return Number.isFinite(v) && v > 0 ? v : 42;
-}
-
-function fillWheel(el, count){
-  if(el.childElementCount === count + 2) return;
-  let html = '<div class="wpad"></div>';
-  for(let i = 0; i < count; i++){
-    html += '<div class="wrow" role="option" aria-selected="false" id="'+el.id+'-'+i+'" data-v="'+i+'">'+i+'</div>';
-  }
-  el.innerHTML = html + '<div class="wpad"></div>';
-  el._sel = -1;
-}
-
-const wheelValue = el => Math.round(el.scrollTop / rowH());
-const wheelCount = el => el.childElementCount - 2;
-
-// Runs on every scroll frame, so it touches only the two rows that changed.
-function markWheel(el){
-  const v = wheelValue(el);
-  if(el._sel === v) return;
-  const rows = el.querySelectorAll(".wrow");
-  const prev = rows[el._sel];
-  if(prev){ prev.classList.remove("on"); prev.setAttribute("aria-selected","false"); }
-  const cur = rows[v];
-  if(cur){
-    cur.classList.add("on");
-    cur.setAttribute("aria-selected","true");
-    el.setAttribute("aria-activedescendant", cur.id);
-  }
-  el._sel = v;
-}
-
-function setWheel(el, v, smooth){
-  v = Math.min(wheelCount(el) - 1, Math.max(0, v));
-  el.scrollTo({ top: v * rowH(), behavior: smooth ? "smooth" : "auto" });
-  markWheel(el);
-}
-
-function openExposure(){
-  const mins = Math.floor(ui.expSeconds / 60);
-  // an imported session longer than the default range still has to be reachable
-  fillWheel($("wheelMin"), Math.max(PICK_MIN_ROWS, mins + 1));
-  fillWheel($("wheelSec"), 60);
-  $("expOverlay").classList.add("on");
-  // scrollTop is a no-op while the overlay is display:none, so place the wheels once it is up
-  requestAnimationFrame(() => {
-    setWheel($("wheelMin"), mins);
-    setWheel($("wheelSec"), ui.expSeconds % 60);
-    $("wheelMin").focus({ preventScroll:true });
-  });
-}
-
-function commitExposure(){
-  setExposure(wheelValue($("wheelMin")) * 60 + wheelValue($("wheelSec")));
-  closeExposure();
-}
-
-function closeExposure(){
-  $("expOverlay").classList.remove("on");
-  $("f-time").focus({ preventScroll:true });
-}
-
-function wireWheel(el){
-  let queued = false;
-  el.addEventListener("scroll", () => {
-    if(queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; markWheel(el); });
-  }, { passive:true });
-
-  el.addEventListener("click", e => {
-    const r = e.target.closest(".wrow");
-    if(r) setWheel(el, +r.dataset.v, true);
-  });
-
-  el.addEventListener("keydown", e => {
-    let v = wheelValue(el);
-    if(e.key === "ArrowUp")        v -= 1;
-    else if(e.key === "ArrowDown") v += 1;
-    else if(e.key === "PageUp")    v -= 10;
-    else if(e.key === "PageDown")  v += 10;
-    else if(e.key === "Home")      v = 0;
-    else if(e.key === "End")       v = wheelCount(el) - 1;
-    else if(e.key === "Enter")   { commitExposure(); return; }
-    else return;
-    e.preventDefault();
-    // Stepping jumps rather than animates: held keys read the scroll position back for the
-    // next step, and mid-animation that position is still the previous value.
-    setWheel(el, v, false);
-  });
 }
 
 function resetForm(){
@@ -1498,8 +1336,7 @@ function resetForm(){
   ui.draftZones = [];
   $("form").reset();
   $("f-dt").value = toLocalInput(new Date());
-  setExposure(0);
-  $("f-irr").value = fmtNum(state.settings.irradiance);
+  $("f-irr").value = fmtNum(state.settings.irradiance);   // form.reset() empties the time field
   $("f-override").checked = false;
   $("f-dose").readOnly = true;
   $("formTitle").textContent = "Log a session";
@@ -1515,8 +1352,8 @@ function loadIntoForm(r){
   ui.draftZones = r.zones.slice();
   const d = new Date(r.datetime);
   $("f-dt").value = isNaN(d) ? "" : toLocalInput(d);
-  setExposure(r.seconds);
   $("f-irr").value = fmtNum(r.irradianceUsed);
+  writeSeconds(r.seconds);
   $("f-override").checked = r.doseOverridden;
   $("f-dose").readOnly = !r.doseOverridden;
   $("f-dose").value = fmtNum(r.doseMjcm2, 1);
@@ -1790,15 +1627,12 @@ function commitSettings(){
 /* ============================ wiring ============================ */
 
 function wire(){
-  // form inputs
-  $("f-irr").addEventListener("input", recomputeDose);
-
-  // exposure picker
-  $("f-time").addEventListener("click", openExposure);
-  wireWheel($("wheelMin"));
-  wireWheel($("wheelSec"));
-  $("btnExpDone").addEventListener("click", commitExposure);
-  $("btnExpCancel").addEventListener("click", closeExposure);
+  // form inputs. A native picker commits on dismissal, which is a change and not always an
+  // input event, so both are listened for.
+  ["f-time","f-irr"].forEach(id => {
+    $(id).addEventListener("input", recomputeDose);
+    $(id).addEventListener("change", recomputeDose);
+  });
 
   $("f-override").addEventListener("change", e => {
     $("f-dose").readOnly = !e.target.checked;
@@ -1836,8 +1670,8 @@ function wire(){
 
   $("form").addEventListener("submit", e => {
     e.preventDefault();
-    const secs = ui.expSeconds;
-    if(!(secs > 0)){ alert("Set an exposure time."); return; }
+    const secs = readSeconds();
+    if(!Number.isFinite(secs) || secs <= 0){ alert("Set an exposure time."); return; }
     const dtv = $("f-dt").value;
     if(!dtv || isNaN(Date.parse(dtv))){ alert("Enter a valid date and time."); return; }
 
@@ -1881,7 +1715,7 @@ function wire(){
     // rounded to the second, which is both what the card shows and what a timer can be set
     // to — the dose recomputes from it, so the saved session stays self-consistent
     $("f-irr").value = fmtNum(s.irr);
-    setExposure(s.seconds);
+    writeSeconds(s.seconds);
     renderNext();
     $("f-time").focus();
   });
@@ -1981,7 +1815,6 @@ function wire(){
     if(o.id === "settingsOverlay"){ commitSettings(); render(); }
     if(o.id === "importOverlay") ui.pendingImport = null;
     if(o.id === "respOverlay"){ ui.respId = null; ui.respGrade = null; }
-    if(o.id === "expOverlay"){ closeExposure(); return; }   // wheels are discarded, not read
     o.classList.remove("on");
   }
   document.querySelectorAll(".overlay").forEach(o => {
