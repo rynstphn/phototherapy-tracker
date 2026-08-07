@@ -176,6 +176,22 @@ textarea{resize:vertical;min-height:62px}
 .check{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:500;margin-top:6px;cursor:pointer}
 .check input{width:15px;height:15px;accent-color:var(--accent);margin:0;cursor:pointer}
 
+/* ---------- exposure pair ----------
+   Two plain number boxes: on a phone they raise the numeric keypad, which is the one
+   picker that is always the right size, never traps a scroll, and needs no code. */
+.dur-pair{display:flex;gap:8px}
+.dur-pair .unit{position:relative;flex:1;min-width:0}
+.dur-pair input{padding-right:36px}
+/* The suffix sits inside the box, so the spinners have to go or they collide with it.
+   Arrow keys still step the value. */
+.dur-pair input::-webkit-outer-spin-button,
+.dur-pair input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.dur-pair input{appearance:textfield;-moz-appearance:textfield}
+.dur-pair .unit span{
+  position:absolute;right:11px;top:50%;transform:translateY(-50%);
+  font-size:12px;font-weight:600;color:var(--muted);pointer-events:none;
+}
+
 /* ---------- chips ---------- */
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{
@@ -386,11 +402,19 @@ td .obs{color:var(--faint);font-size:11px;margin-left:5px;font-variant-numeric:t
             </div>
 
             <div>
-              <label for="f-time">Exposure</label>
-              <input type="time" id="f-time" step="1" required>
-              <div class="hint">Opens your device's own time picker. Set the minutes and
-                seconds — the hours column has no use here, so leave it at zero (12 AM on a
-                12-hour clock).</div>
+              <label for="f-min">Exposure</label>
+              <div class="dur-pair">
+                <div class="unit">
+                  <input type="number" id="f-min" min="0" step="any" inputmode="numeric"
+                         placeholder="0" aria-label="Exposure minutes">
+                  <span aria-hidden="true">min</span>
+                </div>
+                <div class="unit">
+                  <input type="number" id="f-sec" min="0" step="any" inputmode="numeric"
+                         placeholder="0" aria-label="Exposure seconds">
+                  <span aria-hidden="true">sec</span>
+                </div>
+              </div>
             </div>
 
             <div>
@@ -1308,27 +1332,33 @@ function recomputeDose(){
 }
 
 /* ---------- exposure ----------
-   A duration, held in the platform's own time control: step="1" asks for second
-   granularity, and tapping it opens whatever picker the device provides — on a phone that
-   is the OS wheel, which cannot be scrolled past or mis-sized the way a hand-built overlay
-   can. The exposure is minutes-and-seconds in practice; hours are there because the control
-   has them, and cover an imported session longer than an hour. */
+   Two number boxes, minutes and seconds, because that is how a treatment timer is set and
+   how every other part of the app already reads a session back ("1m 39s"). One box with a
+   unit dropdown forced a two-part quantity into one unit, which is how a 1m 39s suggestion
+   came to load as "1.6429 minutes". */
 
-// "HH:MM:SS" → seconds. A browser that ignores sub-minute step yields "HH:MM", so the
-// seconds group is optional; a step below 1s would add a fraction, which rounds away.
+// Either box may be left blank and counts as zero, but two blanks are not an exposure of
+// nothing — they are no answer, and the caller has to be able to tell those apart.
 function readSeconds(){
-  const p = /^(\d{1,2}):([0-5]\d)(?::([0-5]\d(?:\.\d+)?))?$/.exec($("f-time").value.trim());
-  if(!p) return NaN;
-  return (+p[1]) * 3600 + (+p[2]) * 60 + Math.round(+(p[3] || 0));
+  const m = $("f-min").value.trim(), s = $("f-sec").value.trim();
+  if(m === "" && s === "") return NaN;
+  const mv = num(m || 0, NaN), sv = num(s || 0, NaN);
+  if(!Number.isFinite(mv) || !Number.isFinite(sv) || mv < 0 || sv < 0) return NaN;
+  return Math.round(mv * 60 + sv);
 }
 
 function writeSeconds(sec){
   sec = Math.max(0, Math.round(num(sec, 0)));
-  const p = n => String(n).padStart(2, "0");
-  // the control tops out at 23:59:59; nothing plausible reaches it, but clamp rather than wrap
-  sec = Math.min(sec, 86399);
-  $("f-time").value = p(Math.floor(sec/3600)) + ":" + p(Math.floor(sec/60) % 60) + ":" + p(sec % 60);
+  $("f-min").value = Math.floor(sec / 60);
+  $("f-sec").value = sec % 60;
   recomputeDose();
+}
+
+// "90" in the seconds box means 1m 30s. Rolling it over on blur keeps the two boxes
+// showing the same thing the history table will.
+function carrySeconds(){
+  const total = readSeconds();
+  if(Number.isFinite(total) && num($("f-sec").value, 0) >= 60) writeSeconds(total);
 }
 
 function resetForm(){
@@ -1336,7 +1366,7 @@ function resetForm(){
   ui.draftZones = [];
   $("form").reset();
   $("f-dt").value = toLocalInput(new Date());
-  $("f-irr").value = fmtNum(state.settings.irradiance);   // form.reset() empties the time field
+  $("f-irr").value = fmtNum(state.settings.irradiance);   // form.reset() empties min/sec
   $("f-override").checked = false;
   $("f-dose").readOnly = true;
   $("formTitle").textContent = "Log a session";
@@ -1627,12 +1657,9 @@ function commitSettings(){
 /* ============================ wiring ============================ */
 
 function wire(){
-  // form inputs. A native picker commits on dismissal, which is a change and not always an
-  // input event, so both are listened for.
-  ["f-time","f-irr"].forEach(id => {
-    $(id).addEventListener("input", recomputeDose);
-    $(id).addEventListener("change", recomputeDose);
-  });
+  // form inputs
+  ["f-min","f-sec","f-irr"].forEach(id => $(id).addEventListener("input", recomputeDose));
+  $("f-sec").addEventListener("change", carrySeconds);
 
   $("f-override").addEventListener("change", e => {
     $("f-dose").readOnly = !e.target.checked;
@@ -1717,7 +1744,7 @@ function wire(){
     $("f-irr").value = fmtNum(s.irr);
     writeSeconds(s.seconds);
     renderNext();
-    $("f-time").focus();
+    $("f-min").focus();
   });
 
   // history actions
