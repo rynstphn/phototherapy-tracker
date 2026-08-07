@@ -40,7 +40,6 @@ One localStorage key, `uvbTracker.v1`.
     id,                   // uuid; stable across export/import
     datetime,             // ISO 8601
     seconds,              // exposure, always stored in seconds
-    inputUnit,            // 's' | 'm' — display preference only
     irradianceUsed,       // mW/cm² at the time of THIS session
     doseMjcm2,            // mJ/cm²
     doseOverridden,       // true = user typed the dose; stop recomputing it
@@ -188,9 +187,19 @@ change propagate correctly: the target dose is preserved, the exposure time adju
 "Load into form" pre-fills the entry form and nothing else. It never writes a session.
 
 ### Entry form
-Date/time, exposure (number + seconds/minutes unit), per-session irradiance, computed dose
+Date/time, exposure (minutes and seconds), per-session irradiance, computed dose
 with a manual-override checkbox, zone chips, notes. **Session facts only** — no skin
 response, for the reasons above.
+
+**Exposure is picked, not typed.** The field is a button reading "1 min 39 sec" that opens
+an iOS-timer-style wheel — two scroll-snapped columns, minutes and seconds, with the
+selected row under a highlight. A single number box had to pick one unit for a quantity
+that is naturally two, so a 99-second suggestion loaded as "1.6429 minutes": correct,
+unreadable, and impossible to dial into a timer. The wheel also makes the stored value
+whole seconds, which is the finest division a treatment timer can actually be set to. Doses
+are recomputed from the rounded seconds, so a saved session stays internally consistent —
+at the cost of landing a few mJ/cm² off the arithmetic suggestion, which is the real
+resolution of the equipment rather than a loss of precision.
 
 Doubles as the edit surface. Clicking Edit in the history table loads the row here, retitles
 the card, reveals Cancel, and highlights the source row. Chosen over inline table editing
@@ -344,8 +353,10 @@ Three defects were found and fixed this way:
 1. `fmtNum` stripped trailing zeros with a regex that did not require a decimal point, so
    180 mJ/cm² displayed as "18". Wrong everywhere a dose appeared.
 2. Loading a suggestion into the form rounded the minutes value to 2 decimals before
-   converting back, drifting the dose (1380 → 1382.4). Now carries 4 decimals, making the
-   round trip exact at practical values.
+   converting back, drifting the dose (1380 → 1382.4). Fixed at the time by carrying 4
+   decimals — which held the arithmetic together but put "1.6429 minutes" on screen.
+   Superseded by the minutes-and-seconds wheel above, which removes the unit conversion
+   the defect lived in.
 3. A future-dated session rendered the "Last session" tile as "-1d". The date field permits
    future entries, so the tile now reports "Scheduled" and the pending card matches.
 
